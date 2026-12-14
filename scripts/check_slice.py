@@ -54,7 +54,7 @@ def ac1() -> bool:
 def ac2() -> bool:
     ok = True
     for py in ("3.13", "3.10"):
-        r = run(["uv", "run", "--frozen", "--group", "dev", "--python", py, "pytest", "tests/", "-q"],
+        r = run(["uv", "run", "--offline", "--frozen", "--group", "dev", "--python", py, "pytest", "tests/", "-q"],
                 env={**os.environ, "UV_PYTHON_DOWNLOADS": "never"})
         last = (r.stdout.strip().splitlines() or r.stderr.strip().splitlines() or ["(no output)"])[-1]
         if r.returncode != 0 and "Python downloads are set to 'never'" in r.stdout + r.stderr:

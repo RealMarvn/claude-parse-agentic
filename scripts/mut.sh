@@ -7,4 +7,4 @@ case "${1:-}" in
   run|results|show|export-cicd-stats) ;;
   *) echo "scripts/mut.sh: allowed subcommands: run, results, show, export-cicd-stats" >&2; exit 2 ;;
 esac
-exec uv run --frozen --group dev --group mut mutmut "$@"
+exec uv run --offline --frozen --group dev --group mut mutmut "$@"
