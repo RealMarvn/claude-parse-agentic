@@ -1,3 +1,60 @@
+# sqlparse fork: mutation-tested tests (Becker, Apel)
+
+Course project for *Agentic AI Programming*, Uni Konstanz, WS 2026/27.
+Upstream: `andialbrecht/sqlparse` at `7d5bbe3` (2026-11-30). We only add tests
+under `tests/mutation/`; `sqlparse/` and the existing tests stay identical to
+upstream (`python3 scripts/check_protected.py`). Spec: [SPEC.md](SPEC.md),
+milestone notes: [M1.md](M1.md). The upstream README follows below.
+
+## From clean clone to first agent run
+
+Tested on macOS (Apple silicon) and Linux. Versions we use:
+
+| Tool | Version | Check with |
+|---|---|---|
+| git | any 2.x | `git --version` |
+| uv | 0.11.x | `uv --version` |
+| Python | 3.13 (installed by uv) | `uv run python --version` |
+| pytest | 9.0.3 (from `uv.lock`) | `uv run --frozen --group dev pytest --version` |
+| mutmut | 3.10.0 (pinned, group `mut`) | `./scripts/mut.sh results \| head -1` |
+| Claude Code | 2.1.x, fill in: `claude --version` | `claude --version` |
+| Model | Claude Sonnet 5.5 (`.claude/settings.json`) | `/status` in Claude Code |
+| MCP servers | none; the project adds no `.mcp.json` | `claude mcp list` |
+
+```bash
+# 1. Clone and install (network needed once, outside the agent)
+git clone <our-fork-url> sqlparse && cd sqlparse
+uv sync --frozen --group dev --group mut
+
+# 2. Sanity checks, by hand
+uv run --frozen --group dev pytest tests/ -q      # 537 passed, 2 xfailed, 1 xpassed
+python3 scripts/check_protected.py                # AC-1 ok
+
+# 3. Baseline mutation score (about 5 min on 2 cores)
+./scripts/mut.sh run --max-children 4
+./scripts/mut.sh export-cicd-stats && cat mutants/mutmut-cicd-stats.json
+
+# 4. First agent run
+claude                 # start in the repo root, so .claude/settings.json and CLAUDE.md load
+#   On first start: trust the folder (allow rules wait for trust; deny/ask apply at once).
+#   Run /status: "Setting sources" must list Project settings, and no
+#   "Sandbox not running" line. Run /hooks: PreToolUse guard.py and Stop
+#   check_protected.py must be listed.
+#   Then give it a slice, e.g.:
+#   > Kill the surviving mutants of slice s1-case. Follow CLAUDE.md.
+#     Done when `python3 scripts/check_slice.py s1-case` prints SLICE PASSED.
+
+# 5. Export the session for transcripts/
+#   /export transcripts/<date>_<name>_<slice>.txt   (or copy the JSONL from
+#   ~/.claude/projects/<this-folder>/), then remove anything secret.
+```
+
+What the agent may do is set in `.claude/settings.json` (allow / ask / deny),
+`.claude/hooks/guard.py` (PreToolUse) and `scripts/check_protected.py` (Stop).
+Reasons for every rule: M1.md, "Permission plan".
+
+---
+
 # sqlparse
 
 [![Build Status](https://github.com/andialbrecht/sqlparse/actions/workflows/python-app.yml/badge.svg)](https://github.com/andialbrecht/sqlparse/actions/workflows/python-app.yml)

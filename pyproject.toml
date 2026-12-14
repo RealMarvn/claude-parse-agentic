@@ -78,6 +78,9 @@ dev = [
     "furo",
     "hatch>=1.18.0",
 ]
+mut = [
+    "mutmut==3.10.0",
+]
 
 [tool.ruff]
 target-version = "py310"
@@ -115,3 +118,8 @@ ignore = [
 max-complexity = 31
 
 
+
+[tool.mutmut]
+paths_to_mutate = ["sqlparse/filters/", "sqlparse/engine/statement_splitter.py"]
+tests_dir = ["tests/"]
+also_copy = ["sqlparse/"]

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "claude-sonnet-5-5",
+  "permissions": {
+    "defaultMode": "default",
+    "blockWritesOutsideWorkingDirectories": true,
+    "allow": [
+      "Bash(uv run --frozen --group dev pytest *)",
+      "Bash(./scripts/mut.sh *)",
+      "Bash(python3 scripts/check_protected.py)",
+      "Bash(python3 scripts/check_slice.py *)",
+      "Edit(/tests/mutation/**)"
+    ],
+    "ask": [
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(uv run *)",
+      "Bash(python3 *)"
+    ],
+    "deny": [
+      "Edit(/sqlparse/**)",
+      "Edit(/tests/test_*.py)",
+      "Edit(/tests/conftest.py)",
+      "Edit(/tests/__init__.py)",
+      "Edit(/tests/files/**)",
+      "Edit(/.claude/**)",
+      "Edit(/scripts/**)",
+      "Edit(/labels/**)",
+      "Edit(/pyproject.toml)",
+      "Edit(/uv.lock)",
+      "Edit(/SPEC.md)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/AGENTS.md)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/**)",
+      "Bash(git push *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(pip install *)",
+      "Bash(uv pip *)",
+      "Bash(uv add *)",
+      "Bash(rm -rf *)",
+      "WebFetch",
+      "WebSearch"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "allowWrite": ["~/.cache/uv"]
+    },
+    "network": {
+      "allowedDomains": []
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR}\" && python3 scripts/check_protected.py --hook"
+          }
+        ]
+      }
+    ]
+  }
+}
