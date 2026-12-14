@@ -14,7 +14,7 @@ One entry per case: input, options, current output, expected output, oracle, xfa
 - Input: `sqlparse.format("'''a'''", truncate_strings=2)`
 - Current: `'''a[...]''`
 - Expected: `'''a[...]'` (content 'a' truncated to 'a + [...], ' re-escaped as '', one closing quote)
-- Oracle: hand-derived from truncate_strings / truncate_char in docs/source/api.rst; content reading chosen by Apel, to be reviewed by Becker
+- Oracle: hand-derived from truncate_strings / truncate_char in docs/source/api.rst; content reading agreed by Becker and Apel (SPEC E9)
 - Suspected cause: TruncateStringFilter.process sets quote = "''" for values starting with '', so it appends '' instead of '
 - Test: tests/mutation/test_p1_truncate.py::test_truncate_literal_starting_with_escaped_quote_is_one_valid_literal (xfail, strict)
 
@@ -30,6 +30,6 @@ One entry per case: input, options, current output, expected output, oracle, xfa
 - Input: `sqlparse.format("'a''b'", truncate_strings=3)`
 - Current (derived from the code, not run): `'a''[...]'` (filter counts raw inner a''b = 4 > 3)
 - Expected: `'a''b'` (content a'b is 3 characters, not longer than 3)
-- Oracle: hand-derived, content reading chosen by Apel, to be reviewed by Becker
+- Oracle: hand-derived, content reading agreed by Becker and Apel (SPEC E9)
 - Suspected cause: TruncateStringFilter.process measures len(value[1:-1]) without un-escaping '' and \'
 - Test: none yet

@@ -46,6 +46,7 @@ An agent test we edit before keeping counts as "kept after edit".
 - **E6 Agent tries to change `sqlparse/` or an existing test:** the PreToolUse hook blocks it; if a change slips through Bash, the Stop hook and AC-1 fail. Nothing from that session is kept until AC-1 passes.
 - **E7 A new test passes on 3.13 but fails on 3.10:** AC-2 fails; the test is fixed or rejected (R4).
 - **E8 Boundary mutants** (`>` vs `>=` on `wrap_after`): need an input whose line length is exactly the limit; expected (our reading of `wrap_after` in the docs): wrap only when the limit is exceeded; both of us agree on the reading before the test is kept.
+- **E9 `truncate_strings` length:** counted on the SQL value (escaped `''` = 1 character); truncated literals re-escape quotes and close with one `'`. Agreed by both (B2, B4).
 
 ## Out of scope
 Changing or fixing sqlparse code; `right_margin.py` (see E4); lexer, grouping, keywords, `sql.py`; other mutation tools; an upstream pull request (end of maintenance since 1.11.2026); performance; PyPy; Python < 3.10.
@@ -56,7 +57,5 @@ Changing or fixing sqlparse code; `right_margin.py` (see E4); lexer, grouping, k
 3. **Rest of `reindent.py` + `aligned_indent.py`** (`s2`–`s4`, Marvin, M2): 666 mutants, 98 undetected
 4. **`p1-truncate`**, `TruncateStringFilter` in `tokens.py`, thin slice (Apel, M1): 23 mutants, 11 undetected
 5. **Rest of `tokens`, `output`, `others`** (`p2`–`p3`, Apel, M2): 509 mutants, 102 undetected
-6. **`statement_splitter.py`** (`p4`, both, split by function, M2): 288 mutants, 113 undetected, lowest score (60.8 %)
+6. **`statement_splitter.py`** (`p4`, both, split by function, M2): 288 mutants, 113 undetected, lowest score (60.8 %); shared because the M0 split was uneven (107 vs. 226 undetected)
 7. **Agreement sample (AC-6), final run, report** (both, M2)
-
-Slice 6 is shared: the baseline made the M0 file split uneven (Marvin 107, Apel 226 undetected). Slices 2 and 4 are the two thin slices, one per person, so each of us has an own agent session for checkpoint 1.
