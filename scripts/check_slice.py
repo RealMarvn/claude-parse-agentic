@@ -29,8 +29,9 @@ SLICES = {
     "s2-identifierlist": [R + "_process_identifierlist*"],
     "s3-reindent-rest": [R + "*"],
     "s4-aligned": [A + "*"],
-    # Partner: output.py, others.py, tokens.py, right_margin.py, statement_splitter.py
-    "p1-right-margin": ["sqlparse.filters.right_margin.*"],
+    # Partner: output.py, others.py, tokens.py, statement_splitter.py
+    # (right_margin.py is excluded: unfinished upstream, raises NotImplementedError)
+    "p1-truncate": ["sqlparse.filters.tokens.xǁTruncateStringFilterǁ*"],
     "p2-output": ["sqlparse.filters.output.*"],
     "p3-others-tokens": ["sqlparse.filters.others.*", "sqlparse.filters.tokens.*"],
     "p4-splitter": ["sqlparse.engine.statement_splitter.*"],

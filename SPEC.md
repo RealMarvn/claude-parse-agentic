@@ -2,7 +2,7 @@
 
 **Target code:** `sqlparse/filters/*.py` and `sqlparse/engine/statement_splitter.py`, upstream `7d5bbe3`, 1,081 lines.
 **Judge:** mutmut 3.10.0. **Baseline (14.12.2026):** 1,588 mutants, 1,212 detected (killed or timeout) = **76.3 %**; 337 survived, 39 without any test.
-**Goal:** halve the undetected mutants that are not equivalent: from 376 to **≤ 188**, adding tests only.
+**Goal:** halve the undetected non-equivalent mutants outside `right_margin.py` (see E4): from 333 to **≤ 166**, adding tests only.
 
 ## Acceptance criteria
 Each one is a command or a number with a threshold. `python3 scripts/check_slice.py <slice>` runs AC-1 to AC-4.
@@ -13,7 +13,7 @@ Each one is a command or a number with a threshold. `python3 scripts/check_slice
 | AC-2 | Whole suite passes on Python 3.13 and 3.10 | `uv run --frozen --group dev [--python 3.10] pytest tests/` exits 0 |
 | AC-3 | Per slice: every mutant is killed, timed out, or labelled `equivalent` in `labels/equivalent.csv` by a human | `check_slice.py`, "AC-3 ok" |
 | AC-4 | Every new test names its oracle: docstring starts with `Oracle:` | `check_slice.py`, "AC-4 ok" |
-| AC-5 | End of project: undetected non-equivalent mutants ≤ 188; score reported with and without equivalent mutants | `./scripts/mut.sh run` + `export-cicd-stats` minus `labels/equivalent.csv` |
+| AC-5 | End of project: undetected non-equivalent mutants (without `right_margin.py`) ≤ 166; score reported with and without equivalent mutants | `./scripts/mut.sh run` + `export-cicd-stats` minus `labels/equivalent.csv` |
 | AC-6 | Labelling agreement: both of us label the same random sample of 30 survivors independently; agreement ≥ 80 % (we also report Cohen's κ). Below that, we rewrite the labelling rules and label the sample again | `labels/sample_marvin.csv`, `labels/sample_apel.csv` (M2) |
 | AC-7 | Share of agent tests kept is logged for every agent-proposed test using rules R1–R6 below | `labels/agent_tests.csv` (test, slice, kept/rejected, rule) |
 | AC-8 | New tests add ≤ 5 s to the suite and pass `ruff check tests/mutation/` | pytest `--durations`, ruff |
@@ -41,21 +41,22 @@ An agent test we edit before keeping counts as "kept after edit".
 - **E1 Equivalent mutant** (output identical for every input, e.g. a changed default that every caller overrides): both label it `equivalent` with a reason; it leaves the denominator and is listed in the report.
 - **E2 Disagreement on a label:** the mutant counts as open (not equivalent) until we agree; it is included in AC-6.
 - **E3 Today's output looks wrong:** xfail(strict) test + `BUGS.md` entry; the mutant stays open; sqlparse is not fixed (out of scope).
-- **E4 `right_margin`:** 39 mutants have no test at all (no test calls `format(right_margin=…)`). The first test turns them into killed or survived; expected: right_margin ≥ 80 % detected after slice p1.
+- **E4 `right_margin.py` is unfinished upstream** (`# FIXME: Doesn't work`; `format(right_margin=…)` raises `NotImplementedError`): its 43 mutants cannot be reached through the public API. Expected: excluded from the goal, reported separately, not labelled one by one.
 - **E5 Timeout mutants** (18): count as detected, reported separately.
 - **E6 Agent tries to change `sqlparse/` or an existing test:** the PreToolUse hook blocks it; if a change slips through Bash, the Stop hook and AC-1 fail. Nothing from that session is kept until AC-1 passes.
 - **E7 A new test passes on 3.13 but fails on 3.10:** AC-2 fails; the test is fixed or rejected (R4).
 - **E8 Boundary mutants** (`>` vs `>=` on `wrap_after`): need an input whose line length is exactly the limit; expected (our reading of `wrap_after` in the docs): wrap only when the limit is exceeded; both of us agree on the reading before the test is kept.
 
 ## Out of scope
-Changing or fixing sqlparse code; lexer, grouping, keywords, `sql.py`; other mutation tools; an upstream pull request (end of maintenance since 1.11.2026); performance; PyPy; Python < 3.10.
+Changing or fixing sqlparse code; `right_margin.py` (see E4); lexer, grouping, keywords, `sql.py`; other mutation tools; an upstream pull request (end of maintenance since 1.11.2026); performance; PyPy; Python < 3.10.
 
 ## Slices
 1. **Setup, permissions, hooks, baseline** (both, M1 ✔)
 2. **`s1-case`**, CASE in `reindent.py`, thin slice (Marvin, M1): 59 mutants, 9 undetected
 3. **Rest of `reindent.py` + `aligned_indent.py`** (`s2`–`s4`, Marvin, M2): 666 mutants, 98 undetected
-4. **`right_margin`, `tokens`, `output`, `others`** (`p1`–`p3`, Apel, M2): 575 mutants, 156 undetected
-5. **`statement_splitter.py`** (`p4`, both, split by function, M2): 288 mutants, 113 undetected, lowest score (60.8 %)
-6. **Agreement sample (AC-6), final run, report** (both, M2)
+4. **`p1-truncate`**, `TruncateStringFilter` in `tokens.py`, thin slice (Apel, M1): 23 mutants, 11 undetected
+5. **Rest of `tokens`, `output`, `others`** (`p2`–`p3`, Apel, M2): 509 mutants, 102 undetected
+6. **`statement_splitter.py`** (`p4`, both, split by function, M2): 288 mutants, 113 undetected, lowest score (60.8 %)
+7. **Agreement sample (AC-6), final run, report** (both, M2)
 
-Slice 5 is shared: the baseline made the M0 file split uneven (Marvin 107, Apel 269 undetected).
+Slice 6 is shared: the baseline made the M0 file split uneven (Marvin 107, Apel 226 undetected). Slices 2 and 4 are the two thin slices, one per person, so each of us has an own agent session for checkpoint 1.
