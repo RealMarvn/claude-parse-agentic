@@ -8,7 +8,8 @@ AC-2  the whole test suite passes on Python 3.13 and 3.10
 AC-3  every mutant of the slice is killed, or labelled `equivalent`
       by a human in labels/equivalent.csv
 AC-4  there is at least one test, and every test function in tests/mutation/ names its oracle: its
-      docstring starts with "Oracle:" (docs / hand-derived / second formatter)
+      docstring starts with "Oracle:" (quoted docs or hand-derived; a second
+      formatter only in addition)
 
 Exit 0 only if all four hold. Prints the slice's mutation score with and
 without the labelled equivalent mutants.

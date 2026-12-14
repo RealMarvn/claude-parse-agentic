@@ -13,3 +13,4 @@ htmlcov/
 # mutmut working copy and results
 mutants/
 .DS_Store
+.claude/settings.local.json
