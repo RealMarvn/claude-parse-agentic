@@ -53,9 +53,8 @@ Changing or fixing sqlparse code; `right_margin.py` (see E4); lexer, grouping, k
 
 ## Slices
 1. **Setup, permissions, hooks, baseline** (both, M1 ✔)
-2. **`s1-case`**, CASE in `reindent.py`, thin slice (Marvin, M1): 59 mutants, 9 undetected
+2. **Thin slices, one per person** (M1 ✔): `s1-case`, CASE in `reindent.py` (Marvin; 59 mutants, 9 undetected) and `p1-truncate`, `TruncateStringFilter` (Apel; 23 mutants, 11 undetected)
 3. **Rest of `reindent.py` + `aligned_indent.py`** (`s2`–`s4`, Marvin, M2): 666 mutants, 98 undetected
-4. **`p1-truncate`**, `TruncateStringFilter` in `tokens.py`, thin slice (Apel, M1): 23 mutants, 11 undetected
-5. **Rest of `tokens`, `output`, `others`** (`p2`–`p3`, Apel, M2): 509 mutants, 102 undetected
-6. **`statement_splitter.py`** (`p4`, both, split by function, M2): 288 mutants, 113 undetected, lowest score (60.8 %); shared because the M0 split was uneven (107 vs. 226 undetected)
-7. **Agreement sample (AC-6), final run, report** (both, M2)
+4. **Rest of `tokens`, `output`, `others`** (`p2`–`p3`, Apel, M2): 509 mutants, 102 undetected
+5. **`statement_splitter.py`** (`p4`, both, split by function, M2): 288 mutants, 113 undetected, lowest score (60.8 %); shared because the M0 split was uneven (107 vs. 226 undetected)
+6. **Agreement sample (AC-6), final run, report** (both, M2)

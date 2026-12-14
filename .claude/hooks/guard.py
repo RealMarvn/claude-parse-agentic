@@ -30,6 +30,7 @@ PROTECTED = (
     r"M1\.md",
     r"BUGS\.md",
     r"README\.md",
+    r"PERMISSIONS\.md",
     r"CLAUDE\.md",
     r"AGENTS\.md",
 )

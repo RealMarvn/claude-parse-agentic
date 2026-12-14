@@ -17,6 +17,7 @@ Tested on macOS (Apple silicon) and Linux. Versions we use:
 | Python | 3.13 (installed by uv) | `uv run python --version` |
 | pytest | 9.0.3 (from `uv.lock`) | `uv run --frozen --group dev pytest --version` |
 | mutmut | 3.10.0 (pinned, group `mut`) | `./scripts/mut.sh results \| head -1` |
+| ruff | 0.15.13 (from `uv.lock`) | `uv run --frozen --group dev ruff --version` |
 | Claude Code | 2.1.332 or newer | `claude --version` |
 | Model | Claude Opus 5.5 (`.claude/settings.json`) | `/status` in Claude Code |
 | MCP servers | none; the project adds no `.mcp.json` | `claude mcp list` |
@@ -28,7 +29,7 @@ uv sync --frozen --group dev --group mut
 uv python install 3.10      # for AC-2 on the oldest supported Python
 
 # 2. Sanity checks, by hand
-uv run --frozen --group dev pytest tests/ -q      # 537 passed, 2 xfailed, 1 xpassed
+uv run --frozen --group dev pytest tests/ -q      # 547 passed, 5 xfailed, 1 xpassed
 python3 scripts/check_protected.py                # AC-1 ok
 
 # 3. Baseline mutation score (about 5 min on 2 cores)
@@ -52,7 +53,7 @@ claude                 # start in the repo root, so .claude/settings.json and CL
 
 What the agent may do is set in `.claude/settings.json` (allow / ask / deny),
 `.claude/hooks/guard.py` (PreToolUse) and `scripts/check_protected.py` (Stop).
-Reasons for every rule: M1.md, "Permission plan".
+Reasons for every rule: [PERMISSIONS.md](PERMISSIONS.md).
 
 ---
 

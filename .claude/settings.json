@@ -40,6 +40,7 @@
       "Edit(/M1.md)",
       "Edit(/BUGS.md)",
       "Edit(/README.md)",
+      "Edit(/PERMISSIONS.md)",
       "Edit(/CLAUDE.md)",
       "Edit(/AGENTS.md)",
       "Read(./.env)",
@@ -90,7 +91,8 @@
         "BUGS.md",
         "README.md",
         "CLAUDE.md",
-        "AGENTS.md"
+        "AGENTS.md",
+        "PERMISSIONS.md"
       ]
     },
     "network": {
