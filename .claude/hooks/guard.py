@@ -27,6 +27,7 @@ PROTECTED = (
     r"pyproject\.toml",
     r"uv\.lock",
     r"SPEC\.md",
+    r"M1\.md",
     r"CLAUDE\.md",
     r"AGENTS\.md",
 )
