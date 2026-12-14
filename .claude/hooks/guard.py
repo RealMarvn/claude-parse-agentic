@@ -62,9 +62,11 @@ def writes_protected(cmd: str) -> bool:
         if WRITE_CMDS.search(seg) and PROTECTED_RE.search(seg):
             return True
     # inline scripts that open files themselves
+    # (reading is fine; only flag write-like calls)
     return bool(
         re.search(r"\bpython3?\s+-c\b|\bpython3?\s+-\s*<<", cmd)
-        and re.search(r"open\(|write|unlink|rename|shutil", cmd)
+        and re.search(r"open\([^)]*,\s*['\"]?[wax+]|\.write\(|write_text|write_bytes|"
+                      r"unlink|rename|os\.remove|rmtree|shutil\.(copy|move)", cmd)
         and PROTECTED_RE.search(cmd)
     )
 

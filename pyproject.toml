@@ -122,4 +122,13 @@ max-complexity = 31
 [tool.mutmut]
 paths_to_mutate = ["sqlparse/filters/", "sqlparse/engine/statement_splitter.py"]
 tests_dir = ["tests/"]
-also_copy = ["sqlparse/"]
+# Copy only the modules that are NOT mutated. Copying all of sqlparse/ here
+# overwrote the mutated files with the originals on every run (mutmut show broke).
+also_copy = [
+    "sqlparse/__init__.py", "sqlparse/__main__.py", "sqlparse/cli.py",
+    "sqlparse/exceptions.py", "sqlparse/formatter.py", "sqlparse/keywords.py",
+    "sqlparse/lexer.py", "sqlparse/sql.py", "sqlparse/tokens.py",
+    "sqlparse/utils.py", "sqlparse/py.typed",
+    "sqlparse/engine/__init__.py", "sqlparse/engine/filter_stack.py",
+    "sqlparse/engine/grouping.py",
+]
