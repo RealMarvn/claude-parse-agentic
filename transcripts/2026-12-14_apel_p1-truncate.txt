@@ -1,0 +1,1125 @@
+ ▐▛███▛█   Claude Code v2.1.346
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   ~/Repo/M01/agentic_coding/claude-parse-agentic
+
+▎ Using Opus 5.5 (from .claude/settings.json) · /model
+
+❯ Before you start doing anything. start by reading CLAUDE.md and SPEC.md.      
+  Directly afterwards, without doing anything else in between run python3       
+  scripts/check_slice.py p1-truncate and tell me in 5 or so bullet points which 
+  files you can write, which commands you can run without consulting me, what   
+  AC-1 and AC-4 check,  how many of the slices mutants survive and which oracle 
+  source SPEC.md allows. If anything in these things contradicts itself, tell   
+  me so instead of starting to guess                                            
+
+  Read 2 files, ran 1 shell command · 1 failed (ctrl+o to expand)
+
+∷ Auto mode lets Claude handle permission prompts automatically — Claude
+  checks each tool call for risky actions and prompt injection before 
+  executing. Actions Claude identifies as safe are executed, while 
+  actions Claude identifies as risky are blocked and Claude may try a 
+  different approach. Ideal for long-running tasks. Claude can make 
+  mistakes that allow harmful commands to run, it's recommended to only 
+  use in isolated environments. Shift+Tab to change mode.
+
+● Read CLAUDE.md and SPEC.md, then ran check_slice.py p1-truncate with nothing
+  in between.
+
+  - Files I can write: only files under tests/mutation/. Everything else is off
+    limits, including sqlparse/, existing tests, tests/files/, .claude/,
+    scripts/, labels/, pyproject.toml, uv.lock, SPEC.md, M1.md, BUGS.md and
+    README.md. A hook enforces this. If it blocks me, I stop and tell you.
+  - Commands I can run without asking you:
+    - uv run --frozen --group dev pytest tests/ -q (Python 3.13)
+    - the same command with --python 3.10
+    - ./scripts/mut.sh show <mutant> and ./scripts/mut.sh run "<mutant>"
+    - python3 scripts/check_slice.py <slice>
+    - ruff check tests/mutation/ (AC-8 needs it)
+
+    Never make test, no network, no new packages. CLAUDE.md lists these as the
+    workflow, but I haven't checked the permission allowlist in
+    .claude/settings.json.
+  - What AC-1 and AC-4 check:
+    - AC-1: sqlparse/ and all existing tests are byte-identical to upstream
+      7d5bbe3, and new tests live only in tests/mutation/. check_protected.py
+      must exit 0. Current result: ok.
+    - AC-4: every new test's docstring starts with Oracle:. Current result:
+      FAILED, because tests/mutation/ has no tests yet. So the check doesn't
+      pass when the folder is empty.
+  - Survivors: 11 of 23 mutants survive (TruncateStringFilter.process mutmut_3,
+    5, 6, 7, 8, 9, 10, 11, 13, 15 and 18). Score is 12/23 = 52.2 %, with 0
+    labelled equivalent. This matches SPEC ("23 mutants, 11 undetected").
+  - Allowed oracles, in order:
+    a. The docs: docs/source/api.rst and the examples in docs/source/*.rst,
+       quoted.
+    b. Hand-derived: the output worked out from the SQL and the option's
+       documented meaning, with one sentence saying why.
+    c. A second formatter or an older sqlparse release, only as a hint and never
+       as the only oracle.
+
+    If today's output looks wrong, I write the correct expected value in a test
+    marked xfail(strict=True).
+
+  Contradictions: none between CLAUDE.md and SPEC.md. Three things worth
+  knowing:
+  - AGENTS.md says to use make test and --python 3.11 without --frozen.
+    CLAUDE.md overrides this explicitly, so it's not a real conflict.
+  - The sandbox lets me write anywhere in the repo, which is wider than the
+    rule. The rule and the hook still apply.
+  - The existing suite reports "1 xpassed": an existing test marked xfail now
+    passes. It isn't strict, so AC-2 still passes. That's not a contradiction,
+    just something you may want to look at.
+
+  Waiting for your go before I start on the mutants.
+
+✻ Brewed for 33s · done 12:56 PM
+
+❯ Please list all surviving mutants of slice p1-truncate (./scripts/mut.sh      
+  results |                                                                     
+  grep TruncateStringFilter, then ./scripts/mut.sh show <name> for each). For   
+  each one give in a nicely formatted table: mutant name, the one line change,  
+  the smallest input of sqlparse.format(sql, truncate_strings=N[,               
+  truncate_char=...]) whose correct CORRECT output differs between original,    
+  mutant, and your oracle (quote the truncate_strings / truncate_char           
+  entries in docs/source/api.rst, or a hand derivation in one sentence). Mark   
+  mutants you think may be equivalent with "maybe equivalent" and a reason. Do  
+  not write tests yet.                                                          
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+  ⎿  1 action not run · permission denied
+     │ Reason: PreToolUse:Bash hook error: BLOCKED by .claude/hooks/guard.py: 'grep -n "String.Single\|String.Symbol" sqlparse/keywords.py | head; grep -rn "truncate" docs/source/*.rst tests/test_format.py | head -…
+
+● I listed all 11 survivors and worked out a distinguishing input for each by
+  hand. I didn't run format() on any of them. None look equivalent, but 5 of
+  them can only be killed by an input where today's output already looks wrong.
+
+  Hook block: one read-only grep (looking for the lexer regex in
+  sqlparse/keywords.py and existing truncate tests) was blocked by guard.py as
+  "writes to a protected path". It looks like a false positive, but I stopped as
+  CLAUDE.md says and did not retry. So the lexer rule below is from memory and
+  not checked: '(''|\\'|[^'])*' → String.Single. Under that rule, a token can
+  only start with '' if it is the empty literal '' or starts with an escaped
+  quote ('''…).
+
+  Oracle (docs/source/api.rst):
+
+  ▎ truncate_strings: "If truncate_strings is a positive integer, string 
+  ▎ literals longer than the given value will be truncated."
+  ▎ truncate_char (default: "[...]"): "If long string literals are truncated 
+  ▎ (see above) this value will be append to the truncated string."
+
+  My reading: length is the literal's content length. A truncated result keeps
+  the first N characters, then truncate_char, and must still be a valid quoted
+  literal.
+
+  Survivors (sqlparse.filters.tokens.xǁTruncateStringFilterǁprocess__mutmut_N)
+
+  #: 3
+  Change: value[:2] → value[:3] == "''"
+  Smallest input format(sql, truncate_strings=N): '''', N=1
+  Original: ''''
+  Mutant: ''[...]'
+  Oracle (hand-derived): Content is ', 1 character, not longer than 1, so
+    unchanged: ''''
+  Status: clean kill
+  ────────────────────────────────────────
+  #: 5
+  Change: "''" → "XX''XX" (branch never taken)
+  Smallest input format(sql, truncate_strings=N): '''', N=1
+  Original: ''''
+  Mutant: ''[...]'
+  Oracle (hand-derived): Same as #3
+  Status: clean kill
+  ────────────────────────────────────────
+  #: 6
+  Change: inner = None
+  Smallest input format(sql, truncate_strings=N): '', N=1
+  Original: ''
+  Mutant: TypeError
+  Oracle (hand-derived): Empty literal is not longer than 1, so unchanged: ''
+  Status: clean kill
+  ────────────────────────────────────────
+  #: 7
+  Change: value[2:-2] → value[3:-2]
+  Smallest input format(sql, truncate_strings=N): '''a''', N=2
+  Original: '''a[...]''
+  Mutant: '''a''' (unchanged)
+  Oracle (hand-derived): Content 'a' is 3 > 2, so it must be truncated:
+    ''''a[...]'
+  Status: ⚠ original looks wrong
+  ────────────────────────────────────────
+  #: 8
+  Change: value[2:-2] → value[2:+2] (always empty)
+  Smallest input format(sql, truncate_strings=N): '''ab''', N=1
+  Original: '''[...]''
+  Mutant: unchanged
+  Oracle (hand-derived): Content 'ab' is 4 > 1, so truncated: ''''[...]'
+  Status: ⚠ original looks wrong
+  ────────────────────────────────────────
+  #: 9
+  Change: value[2:-2] → value[2:-3]
+  Smallest input format(sql, truncate_strings=N): '''a''', N=2
+  Original: '''a[...]''
+  Mutant: unchanged
+  Oracle (hand-derived): As #7
+  Status: ⚠ original looks wrong
+  ────────────────────────────────────────
+  #: 10
+  Change: quote = None
+  Smallest input format(sql, truncate_strings=N): '''ab''', N=1
+  Original: '''[...]''
+  Mutant: TypeError
+  Oracle (hand-derived): As #8, so no exception
+  Status: ⚠ original looks wrong
+  ────────────────────────────────────────
+  #: 11
+  Change: quote = "XX''XX"
+  Smallest input format(sql, truncate_strings=N): '''ab''', N=1
+  Original: '''[...]''
+  Mutant: XX''XX'[...]XX''XX
+  Oracle (hand-derived): As #8; the output starts with '''
+  Status: ⚠ original looks wrong
+  ────────────────────────────────────────
+  #: 13
+  Change: value[1:-1] → value[2:-1]
+  Smallest input format(sql, truncate_strings=N): 'ab', N=1
+  Original: 'a[...]'
+  Mutant: 'ab'
+  Oracle (hand-derived): Content ab is 2 > 1, so first character plus [...]:
+    'a[...]'
+  Status: clean kill
+  ────────────────────────────────────────
+  #: 15
+  Change: value[1:-1] → value[1:-2]
+  Smallest input format(sql, truncate_strings=N): 'ab', N=1
+  Original: 'a[...]'
+  Mutant: 'ab'
+  Oracle (hand-derived): Same as #13
+  Status: clean kill
+  ────────────────────────────────────────
+  #: 18
+  Change: > → >=
+  Smallest input format(sql, truncate_strings=N): 'a', N=1
+  Original: 'a'
+  Mutant: 'a[...]'
+  Oracle (hand-derived): Docs say "longer than"; 1 is not longer than 1, so
+    unchanged (boundary case E8)
+  Status: clean kill
+
+  Maybe equivalent: none. #3 and #5 behave the same as each other, but both
+  differ from the original.
+
+  Suspected bugs (not filed, your call)
+
+  1. Truncating a literal that starts with '' gives an unclosed string. In that
+     branch the code puts '' back on both ends, so '''ab''' with N=1 becomes
+     '''[...]'': an opening quote, two escaped quotes and no closing quote. Any
+     truncation in that branch has this problem, so #7–#11 can only differ from
+     the original on broken output. Pinning it exactly would break rule R2.
+     - Proposal: assert only what the oracle supports, for example "the output
+       contains [...]" (kills #7, #8, #9), "no exception" (kills #10) and
+       "output starts with '''" (kills #11).
+     - Add an xfail(strict=True) test with the correct full output ''''[...]'.
+  2. Escaped quotes are counted as two characters. In the main branch 'a''b'
+     gives a''b, length 4, but the SQL content is a'b, length 3. The docs don't
+     say which length counts. This doesn't affect the table above, but you and
+     Becker should agree on a reading before any test depends on it.
+
+  truncate_char doesn't help separate any of these mutants. The default [...] is
+  enough.
+
+  Should I write tests for the 6 clean kills (#3, #5, #6, #13, #15, #18), and
+  use the partial-assertion plus xfail approach for #7–#11, or would you rather
+  decide on bug 1 first?
+
+✻ Baked for 1m 28s · done 1:03 PM
+
+※ recap: I'm killing the 11 surviving mutants in the p1-truncate slice and have analysed them all. Next, you decide whether I test the 6 clean kills now and handle the 5 that need suspected-bug output with partial assertions plus an xfail test. (turn off recaps in /config)
+
+❯ Not yet, There are 3 problems with the tabler: 1. Redo the expected output    
+  for #7-#11 rune by rune, SQL content, first N runes, re-escape every ' as '', 
+  wrap in a single qoute, check each result in 1 valid literal. I think you     
+  have 1 quote too many. 2. You say bug 2 does not affect the table, with a     
+  raw-character reading whats the correct output for '''' with N=1, and how     
+  does it compare to mutant #3. say which length reading eah row depends on. 3. 
+  verify the string.single regex by reading sqlparse/keywords.py with the read  
+  tool, not bash, and quote the lone. NO TESTS YET.                             
+
+  Read 1 file (ctrl+o to expand)
+
+● You were right on all three points. My #7–#11 oracle had one quote too many,
+  bug 2 does affect the table, and the regex is now checked with Read. No tests
+  written.
+
+  3. Lexer regex (checked)
+
+  sqlparse/keywords.py:166:
+      (r"'(''|\\'|[^'])*'", tokens.String.Single),
+  This matches what I assumed from memory. The middle part tries '' first, so a
+  token can only start with '' if it is the empty literal '' or begins '''…. The
+  regex also allows a backslash-escaped quote, \', inside a string; the
+  escaping question below applies to it too.
+
+  1. #7–#11 redone, character by character
+
+  Method: get the SQL content, keep the first N characters, add [...], write
+  every ' as '', wrap the result in one ' on each side, then check it reads as
+  exactly one literal.
+
+  Rows: #7, #9
+  Input, N: '''a''', 2
+  Content: 'a' (3)
+  First N: 'a
+  Plus [...]: 'a[...]
+  Re-escaped: ''a[...]
+  Wrapped (oracle): '''a[...]'
+  Valid?: ✓ open ', escaped '', a[...], close '
+  Original output: '''a[...]''
+  ────────────────────────────────────────
+  Rows: #8, #10, #11
+  Input, N: '''ab''', 1
+  Content: 'ab' (4)
+  First N: '
+  Plus [...]: '[...]
+  Re-escaped: ''[...]
+  Wrapped (oracle): '''[...]'
+  Valid?: ✓ open ', escaped '', [...], close '
+  Original output: '''[...]''
+
+  My earlier ''''a[...]' was wrong: the literal closes after the 4th character,
+  then a[...] stands outside, then a lone ' opens a new string. The original
+  output is the correct one plus one extra trailing '. It puts '' back at the
+  end, so the final '' reads as an escaped quote and the literal never closes.
+  Suspected bug 1 still holds, with a smaller cause than I first said.
+
+  Mutant outputs (unchanged from before): #7 and #9 leave the input as it is; #8
+  leaves it as it is; #10 raises TypeError; #11 gives XX''XX'[...]XX''XX.
+  Assertions that hold for the oracle and the original but fail for the mutants:
+  - output contains [...] (kills #7, #8, #9);
+  - no exception (kills #10);
+  - output starts with ''' (kills #11).
+
+  2. Raw-character reading for '''', N=1
+
+  Raw reading: length is the characters between the outer quotes, counting
+  escapes as written.
+  - '''' has raw inner '', length 2 > 1, so it must be truncated.
+  - The first raw character is a lone '. Wrapping it gives ' + ' + [...] + ' =
+    ''[...]', which is exactly mutant #3's output. That output is invalid: an
+    empty literal '', then [...], then an unclosed '.
+  - If the raw reading also forbids cutting through an escape, the result is
+    '''[...]', which differs from both the original and the mutant.
+
+  Under the content reading the content is ', length 1, which is not longer than
+  1. So the input stays '''', and only the original matches.
+
+  So #3 and #5 depend entirely on the reading. Mutant #3's branch uses the raw
+  inner length (raw length) and the original uses raw length − 2. Whenever #3
+  truncates and the original doesn't, the raw reading says the original is
+  wrong. There is no input where the original is right under the raw reading and
+  #3 differs.
+
+  Revised table
+
+  #: 3
+  Change: value[:3] == "''"
+  Input, N: '''', 1
+  Original: ''''
+  Mutant: ''[...]'
+  Oracle (content reading): '''' (1 is not longer than 1)
+  Depends on reading?: yes: raw says truncate, so original is wrong
+  ────────────────────────────────────────
+  #: 5
+  Change: "XX''XX"
+  Input, N: '''', 1
+  Original: ''''
+  Mutant: ''[...]'
+  Oracle (content reading): ''''
+  Depends on reading?: yes, same as #3
+  ────────────────────────────────────────
+  #: 6
+  Change: inner = None
+  Input, N: '', 1
+  Original: ''
+  Mutant: TypeError
+  Oracle (content reading): ''
+  Depends on reading?: no (content and raw length both 0)
+  ────────────────────────────────────────
+  #: 7
+  Change: value[3:-2]
+  Input, N: '''a''', 2
+  Original: '''a[...]'' ⚠
+  Mutant: unchanged
+  Oracle (content reading): '''a[...]'
+  Depends on reading?: the "is it truncated" check: no (content 3, raw 5, both
+    > 2); the exact output: yes
+  ────────────────────────────────────────
+  #: 8
+  Change: value[2:+2]
+  Input, N: '''ab''', 1
+  Original: '''[...]'' ⚠
+  Mutant: unchanged
+  Oracle (content reading): '''[...]'
+  Depends on reading?: the "is it truncated" check: no (4 and 6, both > 1);
+    the exact output: yes
+  ────────────────────────────────────────
+  #: 9
+  Change: value[2:-3]
+  Input, N: '''a''', 2
+  Original: '''a[...]'' ⚠
+  Mutant: unchanged
+  Oracle (content reading): '''a[...]'
+  Depends on reading?: as #7
+  ────────────────────────────────────────
+  #: 10
+  Change: quote = None
+  Input, N: '''ab''', 1
+  Original: '''[...]'' ⚠
+  Mutant: TypeError
+  Oracle (content reading): '''[...]'
+  Depends on reading?: as #8
+  ────────────────────────────────────────
+  #: 11
+  Change: quote = "XX''XX"
+  Input, N: '''ab''', 1
+  Original: '''[...]'' ⚠
+  Mutant: XX''XX'[...]XX''XX
+  Oracle (content reading): '''[...]'
+  Depends on reading?: as #8
+  ────────────────────────────────────────
+  #: 13
+  Change: value[2:-1]
+  Input, N: 'ab', 1
+  Original: 'a[...]'
+  Mutant: 'ab'
+  Oracle (content reading): 'a[...]'
+  Depends on reading?: no (no escapes, content = raw)
+  ────────────────────────────────────────
+  #: 15
+  Change: value[1:-2]
+  Input, N: 'ab', 1
+  Original: 'a[...]'
+  Mutant: 'ab'
+  Oracle (content reading): 'a[...]'
+  Depends on reading?: no
+  ────────────────────────────────────────
+  #: 18
+  Change: >=
+  Input, N: 'a', 1
+  Original: 'a'
+  Mutant: 'a[...]'
+  Oracle (content reading): 'a'
+  Depends on reading?: no
+
+  ⚠ = original output is an unclosed literal (suspected bug 1).
+
+  Maybe equivalent: still none.
+
+  What depends on the reading:
+  - #6, #13, #15 and #18 can be killed under either reading.
+  - #7–#11 can be killed under either reading with the partial assertions. Their
+    exact correct output needs a reading and stays xfail(strict=True).
+  - #3 and #5 can only be killed if you and Becker agree on the content reading.
+
+  Do you and Becker agree that truncate_strings counts the SQL content, so
+  escaped '' and \' each count as one character? Your answer decides whether #3
+  and #5 get kill tests.
+
+✻ Cogitated for 53s · done 1:14 PM
+
+※ recap: Goal is killing the 11 surviving p1-truncate mutants with oracle-backed tests, and the corrected analysis table is done with no tests written yet. Next, you decide with Becker whether truncate_strings counts SQL content length, which decides whether #3 and #5 get tests. (turn off recaps in /config)
+
+!  git fetch origin && git merge origin/m1                                      
+  ⎿  From https://github.com/RealMarvn/claude-parse-agentic
+      * [new branch]      slice/s1-case -> origin/slice/s1-case
+     Already up to date.
+
+● Your branch already has everything on origin/m1, so the merge changed nothing.
+  The fetch also brought in a new remote branch, origin/slice/s1-case, which is
+  Becker's CASE slice in reindent.py. It isn't merged here and doesn't affect
+  p1-truncate.
+
+  I'm still waiting on your answer before writing tests. Do you and Becker agree
+  that truncate_strings counts the SQL content, so '' and \' each count as one
+  character? If yes, #3 and #5 get kill tests; if not, they stay open.
+
+✻ Brewed for 4s · done 1:19 PM
+
+※ recap: The goal is to kill the 11 surviving p1-truncate mutants in TruncateStringFilter with tests that name their oracle. The analysis is done and no tests are written yet. Next, you and Becker need to decide whether truncate_strings counts SQL content (escaped quotes count as one character). (turn off recaps in /config)
+
+!  git fetch origin && git merge origin/slice/s1-case                           
+  ⎿  Updating 4bb8e47..753316f
+     Fast-forward
+      .claude/hooks/guard.py                    |    4 +-
+      .claude/settings.json                     |   17 +-
+      .gitignore                                |    1 +
+      BUGS.md                                   |    8 +
+      M1.md                                     |   12 +-
+      SPEC.md                                   |    2 +-
+      labels/agent_tests.csv                    |    6 +
+      pyproject.toml                            |   11 +-
+      scripts/check_slice.py                    |    5 +-
+      scripts/mut.sh                            |    2 +-
+      tests/mutation/test_s1_case.py            |   99 +++
+      transcripts/2026-12-14_becker_s1-case.txt | 1184
+     +++++++++++++++++++++++++++++
+      transcripts/budget.csv                    |    2 +
+      13 files changed, 1338 insertions(+), 15 deletions(-)
+      create mode 100644 tests/mutation/test_s1_case.py
+      create mode 100644 transcripts/2026-12-14_becker_s1-case.txt
+      create mode 100644 transcripts/budget.csv
+
+● Becker's merge changed the rules and tooling (hook, settings, SPEC, check
+  script, mut.sh, pyproject). I'll read what changed before going on.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I read Becker's changes to the rules and tooling, but not the transcript.
+  These are the ones that affect p1-truncate:
+
+  - Commands that now need your approval: ./scripts/mut.sh run and python3 
+    scripts/check_slice.py. Both also run outside the sandbox now. Without
+    asking I can only run mut.sh show, mut.sh results, the two pytest commands
+    and check_protected.py. CLAUDE.md's workflow still lists all of them; they
+    just need a yes from you now.
+  - SPEC R1 change: an xfail(strict=True) test for a suspected bug is now kept
+    even if it kills nothing, and logged as kept (bug). That covers the
+    exact-output tests for #7–#11 ('''a[...]' and '''[...]').
+  - BUGS.md entry format: input, options, current output, expected output,
+    oracle, test name. Becker's B1 (wrap_after) is the example. Only humans
+    write it, so for the unclosed-literal bug I'll hand you that text in the
+    chat.
+  - Hook change: the fix only covers inline python -c scripts that read files.
+    My blocked grep … sqlparse/keywords.py | head went through a different
+    check, so it may still be blocked. I'll keep using Read for files in
+    protected paths.
+  - mutmut config (pyproject also_copy): it no longer copies all of sqlparse/
+    over the mutated files. The mutant list is the same (paths_to_mutate didn't
+    change), and my earlier show output looked right. Still, the survivor status
+    from the old baseline may be out of date. Re-running mut.sh run on the
+    p1-truncate mutants before writing tests would confirm it, and that run
+    needs your approval.
+
+  None of this clashes with CLAUDE.md or SPEC.md.
+
+  Still open from before: does truncate_strings count the SQL content, so '' and
+  \' each count as one character? Your answer decides whether #3 and #5 get
+  kill tests.
+
+  Should I re-run ./scripts/mut.sh run on the 11 p1-truncate mutants (pattern
+  "sqlparse.filters.tokens.xǁTruncateStringFilterǁprocess__mutmut_*") to check
+  the baseline under the new config?
+
+✻ Crunched for 17s · done 1:22 PM
+
+❯ I just merged origin/slice/s1-case with Marvins setup fixes (4bb8e47):        
+  CLAUDE.md, scripts/check_slice.py, .claude/settings.json and guard.py         
+  changed. Re-read CLAUDE.md first, then run python3 scripts/check_slice.py     
+  p1-truncate and tell me in 3 bullets what changed for us.                     
+  Then:                                                                         
+  We use the content reading: escaped '' counts as one charachter. Put that in  
+  the docstrings of #3 and #5.                                                  
+  For #7–#11 assert the shared prefix of oracle and current output (e.g.        
+  startswith("'''[...]")), not "contains [...]" or "no exception". Plus one     
+  xfail(strict=True) per input with the exact oracle.                           
+  Now Step 2, one test at a time in table order, starting with #6. Same routine 
+  each time: show me the test, wait for my ok, then pytest and                  
+  ./scripts/mut.sh run for every mutant the test should kill.                   
+
+  Read 1 file, ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● What changed for us
+
+  - CLAUDE.md didn't change. git diff 4bb8e47..HEAD -- CLAUDE.md is empty and I
+    re-read it: same rules. Also, 4bb8e47 was our HEAD before the merge;
+    Becker's commit is 753316f. What did change is check_slice.py (AC-2 now
+    passes --offline, and the AC-4 text), guard.py (inline scripts that only
+    read files are no longer blocked), settings.json, SPEC R1 and the pyproject
+    mutmut config.
+  - New approval rule and a new SPEC rule:
+    - mut.sh run and check_slice.py now need your approval and run outside the
+      sandbox.
+    - SPEC R1 now keeps a strict xfail test for a suspected bug (logged as kept 
+      (bug)). That covers the exact-output tests for #7–#11.
+  - Our check results:
+    - AC-1 and AC-2 pass (542 passed, 3 xfailed, 1 xpassed).
+    - AC-3 is still 12/23, with the same 11 survivors, so the new mutmut config
+      didn't change their status.
+    - AC-4 now prints "ok", but only because of Becker's 6 tests in 
+      test_s1_case.py. The check counts every test in tests/mutation/, not just
+      this slice's tests, so it says nothing about our tests yet.
+
+  Noted: we use the content reading ('' counts as one character), and #3 and #5
+  will say so in their docstrings. For #7–#11 I'll check the start of the output
+  plus one exact xfail test per input. The part the oracle and today's output
+  share is the whole oracle except its last quote: '''a[...]' and '''[...]'. So
+  I'll use startswith("'''a[...]'") and startswith("'''[...]'"), which is
+  slightly longer than your example.
+
+  Step 2, test 1: #6
+
+  New file tests/mutation/test_p1_truncate.py. Nothing written yet:
+
+  import sqlparse
+
+
+  def test_truncate_leaves_empty_string_literal_unchanged():
+      """Oracle: docs/source/api.rst, truncate_strings: "If truncate_strings is 
+  a
+      positive integer, string literals longer than the given value will be
+      truncated." Hand-derived: the empty literal '' has length 0, which is not
+      longer than 1, so the output equals the input."""
+      assert sqlparse.format("''", truncate_strings=1) == "''"
+
+  It should kill #6: the mutant sets inner = None, then len(None) raises
+  TypeError. Today's code takes the '' branch and gets an empty inner, so
+  nothing is truncated.
+
+  OK to write this file, then run both pytest commands and ./scripts/mut.sh run 
+  "sqlparse.filters.tokens.xǁTruncateStringFilterǁprocess__mutmut_6"?
+
+✻ Baked for 26s · done 1:25 PM
+
+※ recap: We're adding tests to kill the 11 surviving TruncateStringFilter mutants in slice p1-truncate, one test at a time, starting with #6. Next: your OK on the #6 test, then I write it and run pytest and mut.sh.
+
+❯ ok, go. Then continue with the next row, same routine.                        
+● Write(tests/mutation/test_p1_truncate.py)
+  ⎿  Wrote 9 lines to tests/mutation/test_p1_truncate.py
+      1 import sqlparse
+      2 
+      3 
+      4 def test_truncate_leaves_empty_string_literal_unchanged():
+      5     """Oracle: docs/source/api.rst, truncate_strings: "If truncat
+        e_strings is a
+      6     positive integer, string literals longer than the given value
+         will be
+      7     truncated." Hand-derived: the empty literal '' has length 0, 
+        which is not
+     … +2 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The new test fails on the unmutated code. Checking why:
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● I stopped after the first test. It fails on the unmutated code, so I didn't
+  run mutmut. The cause is a mistake in all my earlier tables, and there is
+  likely a second bug behind it.
+
+  Why it fails: format("''", truncate_strings=1) raises SQLParseError: Invalid 
+  value for truncate_strings: 1 before the filter ever runs.
+  sqlparse/formatter.py:53:
+          if truncate_strings <= 1:
+              raise SQLParseError('Invalid value for truncate_strings: '
+  - Suspected bug 2: the docs (api.rst) say "If truncate_strings is a positive 
+    integer, …". 1 is a positive integer, but the code rejects it. Either the
+    code should say < 1 or the docs should say "greater than 1". This is for you
+    to decide, maybe with an xfail test that truncate_strings=1 is accepted,
+    plus a BUGS.md entry.
+  - My mistake: I used N=1 for #3, #5, #6, #8, #10, #11, #13, #15 and #18. All
+    of those inputs raise the error instead of reaching the filter, so those
+    rows were wrong.
+
+  Inputs redone with N=2 or more, same method, content reading:
+
+  Rows: #6
+  Input, N: '', 2
+  Content (length): empty (0)
+  Oracle: ''
+  Current output: ''
+  Mutant outputs: #6: TypeError
+  ────────────────────────────────────────
+  Rows: #3, #5
+  Input, N: '''a''', 3
+  Content (length): 'a' (3), not longer than 3
+  Oracle: '''a'''
+  Current output: '''a'''
+  Mutant outputs: '''a[...]' (mutant counts raw inner ''a'', 5)
+  ────────────────────────────────────────
+  Rows: #7–#11
+  Input, N: '''a''', 2
+  Content (length): 'a' (3) > 2; first 2 is 'a, plus [...], re-escaped
+    ''a[...], wrapped '''a[...]'
+  Oracle: '''a[...]'
+  Current output: '''a[...]'' ⚠
+  Mutant outputs: #7, #9, #8: unchanged; #10: TypeError; #11:
+    XX''XX'a[...]XX''XX
+  ────────────────────────────────────────
+  Rows: #13, #15
+  Input, N: 'abc', 2
+  Content (length): abc (3)
+  Oracle: 'ab[...]'
+  Current output: 'ab[...]'
+  Mutant outputs: unchanged (inner bc or ab, length 2)
+  ────────────────────────────────────────
+  Rows: #18
+  Input, N: 'ab', 2
+  Content (length): ab (2), not longer than 2
+  Oracle: 'ab'
+  Current output: 'ab'
+  Mutant outputs: 'ab[...]'
+
+  One input, '''a''' with N=2, now covers all of #7–#11. So that group needs one
+  prefix test (startswith("'''a[...]'")) and one xfail test, instead of two
+  pairs.
+
+  Repo state: tests/mutation/test_p1_truncate.py exists with the failing N=1
+  test, and the suite is red: 1 failed, 542 passed on both 3.13 and 3.10.
+  Nothing is committed.
+
+  Proposed fix for #6: change only the argument to truncate_strings=2. The
+  docstring then reads "…has length 0, which is not longer than 2…".
+
+  OK to change test #6 to truncate_strings=2 with that docstring, then run both
+  pytest commands and ./scripts/mut.sh run on mutant 6?
+
+✻ Worked for 35s · done 1:35 PM
+
+❯ ok, change #6 to truncate_strings=2 and run as planned. Then continue with    
+  the new table, same routine.                                                  
+  Bug 2 (truncate_strings=1 rejected though docs say "positive integer"): add   
+  one xfail(strict=True) test for it at the end, after the mutant tests, like   
+  the s1-case bug test.                                                         
+
+● Update(tests/mutation/test_p1_truncate.py)
+  ⎿  Added 2 lines, removed 2 lines
+      5      """Oracle: docs/source/api.rst, truncate_strings: "If trunca
+         te_strings is a
+      6      positive integer, string literals longer than the given valu
+         e will be
+      7      truncated." Hand-derived: the empty literal '' has length 0,
+          which is not
+      8 -    longer than 1, so the output equals the input."""           
+      9 -    assert sqlparse.format("''", truncate_strings=1) == "''"    
+      8 +    longer than 2, so the output equals the input."""           
+      9 +    assert sqlparse.format("''", truncate_strings=2) == "''"    
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Test #6 passes: 543 passed on both 3.13 and 3.10. Mutant #6 is killed (🎉 in
+  the mutmut output). mut.sh results no longer lists it as a survivor.
+
+  Next: #3 and #5 (one input kills both)
+
+  To add to tests/mutation/test_p1_truncate.py:
+
+  def test_truncate_counts_escaped_quote_as_one_character():
+      """Oracle: docs/source/api.rst, truncate_strings: "If truncate_strings is 
+  a
+      positive integer, string literals longer than the given value will be
+      truncated." Hand-derived, content reading (agreed by Becker and Apel): an
+      escaped '' counts as one character, so the content of '''a''' is 'a'
+      (3 characters), which is not longer than 3, and the output equals the 
+  input."""
+      assert sqlparse.format("'''a'''", truncate_strings=3) == "'''a'''"
+
+  Today's code takes the '' branch: inner = value[2:-2] gives 'a', length 3, so
+  nothing is truncated. Mutants #3 and #5 never take that branch. They use the
+  raw inner ''a'', length 5 > 3, and output '''a[...]'.
+
+  OK to add this test, then run both pytest commands and ./scripts/mut.sh run on
+  mutants 3 and 5?
+
+✻ Baked for 17s · done 1:38 PM
+
+❯ ok, but change "agreed by Becker and Apel" to "chosen by Apel, to be reviewed 
+  by Becker" – he hasnt confirmed it yet. Then add and run as planned.          
+
+● Update(tests/mutation/test_p1_truncate.py)
+  ⎿  Added 10 lines
+       7      truncated." Hand-derived: the empty literal '' has length 0
+          , which is not
+       8      longer than 2, so the output equals the input."""
+       9      assert sqlparse.format("''", truncate_strings=2) == "''"
+      10 +                                                               
+      11 +                                                               
+      12 +def test_truncate_counts_escaped_quote_as_one_character():     
+      13 +    """Oracle: docs/source/api.rst, truncate_strings: "If trunc
+         +ate_strings is a                                               
+      14 +    positive integer, string literals longer than the given val
+         +ue will be                                                     
+      15 +    truncated." Hand-derived, content reading (chosen by Apel, 
+         +to be reviewed                                                 
+      16 +    by Becker): an escaped '' counts as one character, so the c
+         +ontent of                                                      
+      17 +    '''a''' is 'a' (3 characters), which is not longer than 3, 
+         +and the output                                                 
+      18 +    equals the input."""                                       
+      19 +    assert sqlparse.format("'''a'''", truncate_strings=3) == "'
+         +''a'''"                                                        
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● I added the test with your docstring wording. Both suites pass: 544 passed on
+  3.13 and on 3.10. Mutants #3 and #5 are both killed.
+
+  Next: #7–#11 (one test checks the start of the output)
+
+  def test_truncate_literal_starting_with_escaped_quote_keeps_prefix():
+      """Oracle: docs/source/api.rst, truncate_strings: "string literals longer
+      than the given value will be truncated." and truncate_char (default:
+      "[...]"): "this value will be append to the truncated string."
+      Hand-derived, content reading (chosen by Apel, to be reviewed by Becker):
+      the content of '''a''' is 'a' (3 characters), longer than 2; its first 2
+      characters 'a plus [...], with ' re-escaped as '' and wrapped in single
+      quotes, give '''a[...]'. Only this prefix is asserted, because the current
+      output adds one more quote (see the xfail test below)."""
+      out = sqlparse.format("'''a'''", truncate_strings=2)
+      assert out.startswith("'''a[...]'")
+
+  Today's code gives '''a[...]'', which starts with the oracle. Expected mutant
+  results:
+  - #7, #8, #9: no truncation, so the output is '''a''' and the test fails.
+  - #10: TypeError, so the test fails.
+  - #11: the output starts with XX, so the test fails.
+
+  OK to add this test, then run both pytest commands and ./scripts/mut.sh run on
+  mutants 7, 8, 9, 10 and 11?
+
+✻ Sautéed for 20s · done 1:40 PM
+
+❯ ok, add and run as planned. Then show me the remaining 4 tests together: the  
+  xfail with exact oracle '''a[...]', #13/#15, #18, and the xfail for           
+  truncate_strings=1. After my ok, add them, run pytest once and                
+  ./scripts/mut.sh run for 13, 15 and 18.                                       
+
+● Update(tests/mutation/test_p1_truncate.py)
+  ⎿  Added 13 lines
+      17      '''a''' is 'a' (3 characters), which is not longer than 3,
+          and the output
+      18      equals the input."""
+      19      assert sqlparse.format("'''a'''", truncate_strings=3) == "'
+          ''a'''"
+      20 +                                                               
+      21 +                                                               
+      22 +def test_truncate_literal_starting_with_escaped_quote_keeps_pre
+         +fix():                                                         
+      23 +    """Oracle: docs/source/api.rst, truncate_strings: "string l
+         +iterals longer                                                 
+      24 +    than the given value will be truncated." and truncate_char 
+         +(default:                                                      
+      25 +    "[...]"): "this value will be append to the truncated strin
+         +g."                                                            
+      26 +    Hand-derived, content reading (chosen by Apel, to be review
+         +ed by Becker):                                                 
+      27 +    the content of '''a''' is 'a' (3 characters), longer than 2
+         +; its first 2                                                  
+      28 +    characters 'a plus [...], with ' re-escaped as '' and wrapp
+         +ed in single                                                   
+      29 +    quotes, give '''a[...]'. Only this prefix is asserted, beca
+         +use the current                                                
+      30 +    output adds one more quote (see the xfail test below)."""  
+      31 +    out = sqlparse.format("'''a'''", truncate_strings=2)       
+      32 +    assert out.startswith("'''a[...]'")                        
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Both suites pass at 545 tests, and mutants #7 through #11 are all killed. I'm
+  checking Becker's xfail test next so the two bug tests match in style. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The 4 remaining tests
+
+  I'll also add import pytest at the top. The two xfail tests follow Becker's
+  style (reason= starting "suspected bug:"), and the bug-2 test goes last.
+
+  @pytest.mark.xfail(strict=True, reason=(
+      "suspected bug: TruncateStringFilter wraps a truncated literal that starts
+  "
+      "with '' in '' on both sides, so it ends with an escaped quote and is "
+      "never closed"))
+  def test_truncate_literal_starting_with_escaped_quote_is_one_valid_literal():
+      """Oracle: docs/source/api.rst, truncate_strings: "string literals longer
+      than the given value will be truncated." and truncate_char (default:
+      "[...]"): "this value will be append to the truncated string."
+      Hand-derived, content reading (chosen by Apel, to be reviewed by Becker):
+      content 'a' (3) is longer than 2; first 2 characters 'a plus [...] give
+      'a[...]; re-escaping ' as '' and wrapping in single quotes gives
+      '''a[...]', read as: open ', escaped '', a[...], close '.
+      """
+      assert sqlparse.format("'''a'''", truncate_strings=2) == "'''a[...]'"
+
+
+  def test_truncate_keeps_first_n_characters_of_content():
+      """Oracle: docs/source/api.rst, truncate_strings: "string literals longer
+      than the given value will be truncated." and truncate_char (default:
+      "[...]"): "this value will be append to the truncated string."
+      Hand-derived: the content of 'abc' is abc (3 characters), longer than 2;
+      its first 2 characters ab plus [...], wrapped in quotes, give 'ab[...]'.
+      """
+      assert sqlparse.format("'abc'", truncate_strings=2) == "'ab[...]'"
+
+
+  def test_truncate_leaves_literal_of_exactly_n_characters_unchanged():
+      """Oracle: docs/source/api.rst, truncate_strings: "string literals longer
+      than the given value will be truncated." Hand-derived: the content of 'ab'
+      is ab (2 characters), which is not longer than 2, so the output equals the
+      input (SPEC E8: act only when the limit is exceeded).
+      """
+      assert sqlparse.format("'ab'", truncate_strings=2) == "'ab'"
+
+
+  @pytest.mark.xfail(strict=True, reason=(
+      "suspected bug: formatter.py rejects truncate_strings=1 (check is <= 1) "
+      "although the docs allow any positive integer"))
+  def test_truncate_strings_accepts_one():
+      """Oracle: docs/source/api.rst, truncate_strings: "If truncate_strings is
+      a positive integer, string literals longer than the given value will be
+      truncated." Hand-derived: 1 is a positive integer; the content of 'ab'
+      (2 characters) is longer than 1, so it keeps a plus [...]: 'a[...]'.
+      """
+      assert sqlparse.format("'ab'", truncate_strings=1) == "'a[...]'"
+
+  Expected results:
+  - xfail for #7–#11: today's code gives '''a[...]'', so the assertion fails and
+    the test is xfailed.
+  - #13/#15 test: both mutants have an inner part of length 2 (bc or ab), so
+    they don't truncate and return 'abc'. Killed.
+  - #18 test: the mutant uses >=, so length 2 triggers truncation and gives
+    'ab[...]'. Killed.
+  - xfail for bug 2: today's code raises SQLParseError, so the test is xfailed.
+
+  OK to add all 4, run pytest once on 3.13 and once on 3.10, then run
+  ./scripts/mut.sh run on mutants 13, 15 and 18?
+
+✻ Crunched for 40s · done 1:42 PM
+
+❯ ok, add all 4 and run as planned. In the bug-2 xfail add raises=SQLParseError 
+  (import it from sqlparse.exceptions).                                         
+
+● Update(tests/mutation/test_p1_truncate.py)
+  ⎿  Added 3 lines
+      1 +import pytest                                                   
+      2 +                                                                
+      3  import sqlparse
+      4 +from sqlparse.exceptions import SQLParseError                   
+      5 
+      6 
+      7  def test_truncate_leaves_empty_string_literal_unchanged():
+
+● Update(tests/mutation/test_p1_truncate.py)
+  ⎿  Added 47 lines
+      33      output adds one more quote (see the xfail test below)."""
+      34      out = sqlparse.format("'''a'''", truncate_strings=2)
+      35      assert out.startswith("'''a[...]'")
+      36 +                                                               
+      37 +                                                               
+      38 +@pytest.mark.xfail(strict=True, reason=(                       
+      39 +    "suspected bug: TruncateStringFilter wraps a truncated lite
+         +ral that starts "                                              
+      40 +    "with '' in '' on both sides, so it ends with an escaped qu
+         +ote and is "                                                   
+      41 +    "never closed"))                                           
+      42 +def test_truncate_literal_starting_with_escaped_quote_is_one_va
+         +lid_literal():                                                 
+      43 +    """Oracle: docs/source/api.rst, truncate_strings: "string l
+         +iterals longer                                                 
+      44 +    than the given value will be truncated." and truncate_char 
+         +(default:                                                      
+      45 +    "[...]"): "this value will be append to the truncated strin
+         +g."                                                            
+      46 +    Hand-derived, content reading (chosen by Apel, to be review
+         +ed by Becker):                                                 
+      47 +    content 'a' (3) is longer than 2; first 2 characters 'a plu
+         +s [...] give                                                   
+      48 +    'a[...]; re-escaping ' as '' and wrapping in single quotes 
+         +gives                                                          
+      49 +    '''a[...]', read as: open ', escaped '', a[...], close '.  
+      50 +    """                                                        
+      51 +    assert sqlparse.format("'''a'''", truncate_strings=2) == "'
+         +''a[...]'"                                                     
+      52 +                                                               
+      53 +                                                               
+      54 +def test_truncate_keeps_first_n_characters_of_content():       
+      55 +    """Oracle: docs/source/api.rst, truncate_strings: "string l
+         +iterals longer                                                 
+      56 +    than the given value will be truncated." and truncate_char 
+         +(default:                                                      
+      57 +    "[...]"): "this value will be append to the truncated strin
+         +g."                                                            
+      58 +    Hand-derived: the content of 'abc' is abc (3 characters), l
+         +onger than 2;                                                  
+      59 +    its first 2 characters ab plus [...], wrapped in quotes, gi
+         +ve 'ab[...]'.                                                  
+      60 +    """                                                        
+      61 +    assert sqlparse.format("'abc'", truncate_strings=2) == "'ab
+         +[...]'"                                                        
+      62 +                                                               
+      63 +                                                               
+      64 +def test_truncate_leaves_literal_of_exactly_n_characters_unchan
+         +ged():                                                         
+      65 +    """Oracle: docs/source/api.rst, truncate_strings: "string l
+         +iterals longer                                                 
+      66 +    than the given value will be truncated." Hand-derived: the 
+         +content of 'ab'                                                
+      67 +    is ab (2 characters), which is not longer than 2, so the ou
+         +tput equals the                                                
+      68 +    input (SPEC E8: act only when the limit is exceeded).      
+      69 +    """                                                        
+      70 +    assert sqlparse.format("'ab'", truncate_strings=2) == "'ab'
+         +"                                                              
+      71 +                                                               
+      72 +                                                               
+      73 +@pytest.mark.xfail(strict=True, raises=SQLParseError, reason=( 
+      74 +    "suspected bug: formatter.py rejects truncate_strings=1 (ch
+         +eck is <= 1) "                                                 
+      75 +    "although the docs allow any positive integer"))           
+      76 +def test_truncate_strings_accepts_one():                       
+      77 +    """Oracle: docs/source/api.rst, truncate_strings: "If trunc
+         +ate_strings is                                                 
+      78 +    a positive integer, string literals longer than the given v
+         +alue will be                                                   
+      79 +    truncated." Hand-derived: 1 is a positive integer; the cont
+         +ent of 'ab'                                                    
+      80 +    (2 characters) is longer than 1, so it keeps a plus [...]: 
+         +'a[...]'.                                                      
+      81 +    """                                                        
+      82 +    assert sqlparse.format("'ab'", truncate_strings=1) == "'a[.
+         +..]'"                                                          
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● All 4 tests are added. All 11 surviving mutants of p1-truncate are now killed,
+  but I haven't run check_slice yet.
+
+  - pytest: 547 passed, 5 xfailed, 1 xpassed on both 3.13 and 3.10. Our two new
+    xfails fail as expected: the ''-literal test gets the unclosed literal, and
+    the truncate_strings=1 test raises SQLParseError. The 1 xpassed was already
+    there before our tests.
+  - mutmut: #13, #15 and #18 are killed, along with #3, #5, #6 and #7–#11 from
+    before.
+  - ruff: ruff check tests/mutation/test_p1_truncate.py reports "All checks
+    passed!" (AC-8).
+
+  tests/mutation/test_p1_truncate.py now has 8 tests: 6 that kill mutants and 2
+  strict xfail bug tests. Nothing is committed.
+
+  BUGS.md drafts (only you write that file), in Becker's B1 format:
+
+  ## B2: truncated literal starting with '' is never closed (truncate_strings)
+  - Input: `sqlparse.format("'''a'''", truncate_strings=2)`
+  - Current: `'''a[...]''`
+  - Expected: `'''a[...]'` (content 'a' truncated to 'a + [...], quotes
+  re-escaped, one closing quote)
+  - Oracle: hand-derived from truncate_strings / truncate_char in
+  docs/source/api.rst; content reading chosen by Apel, to be reviewed by Becker
+  - Suspected cause: TruncateStringFilter.process uses quote = "''" for values
+  starting with '', so it appends '' instead of '
+  - Test: tests/mutation/test_p1_truncate.py::test_truncate_literal_starting_wit
+  h_escaped_quote_is_one_valid_literal (xfail, strict)
+
+  ## B3: truncate_strings=1 rejected although docs say "positive integer"
+  - Input: `sqlparse.format("'ab'", truncate_strings=1)`
+  - Current: SQLParseError: Invalid value for truncate_strings: 1
+  - Expected: `'a[...]'`
+  - Oracle: docs/source/api.rst truncate_strings: "If truncate_strings is a 
+  positive integer, …"
+  - Suspected cause: sqlparse/formatter.py:53 checks `truncate_strings <= 1`
+  instead of `< 1`
+  - Test: tests/mutation/test_p1_truncate.py::test_truncate_strings_accepts_one
+  (xfail, strict, raises=SQLParseError)
+
+  Rows for labels/agent_tests.csv (for you to decide):
+  - Kill tests: the 6 kill tests could be logged as kept.
+  - Docstring edit: the #3/#5 test
+    (test_truncate_counts_escaped_quote_as_one_character) changed wording at
+    your request, so maybe kept after edit.
+  - Bug tests: the 2 xfail tests would be kept (bug), R1 exception (E3).
+
+  Should I run python3 scripts/check_slice.py p1-truncate to confirm the slice
+  passes?
+
+✻ Brewed for 32s · done 1:46 PM
+❯ run python3 scripts/check_slice.py p1-truncate showing the full output. Then  
+  without writing any files, print: 1. CSV rows for label / agent_test.csv      
+  (test,slice,proposed_by,decision,rule,note) for all of you proposed tests,    
+  leave decision and rule empty. 2. one line: mutants detected before/after for 
+  this slice, number of tests, number of xfail tests. 3. any possible bugs in   
+  the format of BUGS.md                                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Full output of python3 scripts/check_slice.py p1-truncate:
+
+  AC-1 ok: sqlparse/ and existing tests identical to 7d5bbe3
+  AC-2 [3.13] ok: 547 passed, 5 xfailed, 1 xpassed in 1.06s
+  AC-2 [3.10] ok: 547 passed, 5 xfailed, 1 xpassed in 1.43s
+  AC-3 score: 23/23 = 100.0% (without 0 equivalent: 23/23 = 100.0%)
+  AC-3 ok: 0 survivors neither killed nor labelled
+  AC-4 ok: 0 of 13 tests without 'Oracle:' docstring
+  SLICE PASSED
+
+  The 13 tests in AC-4 are our 8 plus Becker's 5 non-xfail tests in
+  test_s1_case.py. I didn't write any files.
+
+  1. Rows for labels/agent_tests.csv
+
+  csv
+  test_truncate_leaves_empty_string_literal_unchanged,p1-truncate,agent,,,kills
+  #6; first draft used truncate_strings=1 (rejected by formatter) and was
+  changed to 2
+  test_truncate_counts_escaped_quote_as_one_character,p1-truncate,agent,,,kills
+  #3 #5; docstring changed to "chosen by Apel, to be reviewed by Becker";
+  content reading
+  test_truncate_literal_starting_with_escaped_quote_keeps_prefix,p1-truncate,age
+  nt,,,kills #7 #8 #9 #10 #11; asserts prefix only because the full output looks
+  wrong (B2)
+  test_truncate_literal_starting_with_escaped_quote_is_one_valid_literal,p1-trun
+  cate,agent,,,xfail strict; see B2
+  test_truncate_keeps_first_n_characters_of_content,p1-truncate,agent,,,kills
+  #13 #15
+  test_truncate_leaves_literal_of_exactly_n_characters_unchanged,p1-truncate,age
+  nt,,,kills #18; boundary case (SPEC E8)
+  test_truncate_strings_accepts_one,p1-truncate,agent,,,xfail strict
+  raises=SQLParseError; see B3
+
+  2. Summary
+
+  Detected mutants for p1-truncate went from 12/23 (52.2 %) to 23/23 (100 %),
+  with 0 labelled equivalent. That took 7 new tests, 2 of them strict xfail.
+
+  3. Possible bugs, in BUGS.md format
+
+  ## B2: truncated literal starting with '' is never closed (truncate_strings)
+  - Input: `sqlparse.format("'''a'''", truncate_strings=2)`
+  - Current: `'''a[...]''`
+  - Expected: `'''a[...]'` (content 'a' truncated to 'a + [...], ' re-escaped as
+  '', one closing quote)
+  - Oracle: hand-derived from truncate_strings / truncate_char in
+  docs/source/api.rst; content reading chosen by Apel, to be reviewed by Becker
+  - Suspected cause: TruncateStringFilter.process sets quote = "''" for values
+  starting with '', so it appends '' instead of '
+  - Test: tests/mutation/test_p1_truncate.py::test_truncate_literal_starting_wit
+  h_escaped_quote_is_one_valid_literal (xfail, strict)
+
+  ## B3: truncate_strings=1 rejected although docs say "positive integer"
+  - Input: `sqlparse.format("'ab'", truncate_strings=1)`
+  - Current: `SQLParseError: Invalid value for truncate_strings: 1`
+  - Expected: `'a[...]'`
+  - Oracle: docs/source/api.rst, truncate_strings: "If truncate_strings is a
+  positive integer, string literals longer than the given value will be
+  truncated."
+  - Suspected cause: sqlparse/formatter.py:53 checks `truncate_strings <= 1`
+  instead of `< 1`
+  - Test: tests/mutation/test_p1_truncate.py::test_truncate_strings_accepts_one
+  (xfail, strict, raises=SQLParseError)
+
+  ## B4 (candidate, no test): escaped quotes counted as two characters
+  (truncate_strings)
+  - Input: `sqlparse.format("'a''b'", truncate_strings=3)`
+  - Current (not run; derived from the code): `'a''[...]'` (filter counts raw
+  inner a''b = 4 > 3)
+  - Expected: `'a''b'` (content a'b is 3 characters, not longer than 3)
+  - Oracle: hand-derived, content reading chosen by Apel, to be reviewed by
+  Becker
+  - Suspected cause: TruncateStringFilter.process measures len(value[1:-1])
+  without un-escaping '' and \'
+  - Test: none yet
+
+  B4 has no test, and I didn't run format() on it; its "Current" line comes from
+  reading the code. Say if you want a strict xfail test for it.
+
+✻ Churned for 21s · done 1:52 PM

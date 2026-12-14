@@ -5,3 +5,10 @@ test_case_short_branch_stays_on_case_line_within_wrap_after,s1-case,agent,kept a
 test_case_branch_wraps_when_case_line_exceeds_wrap_after,s1-case,agent,kept,,
 test_case_branch_does_not_wrap_one_below_wrap_after,s1-case,agent,kept,,
 test_case_branch_does_not_wrap_at_exactly_wrap_after,s1-case,agent,kept (bug),R1 exception (E3),xfail strict; see BUGS.md
+test_truncate_leaves_empty_string_literal_unchanged,p1-truncate,agent,kept after edit,,truncate_strings 1->2 because formatter rejects 1
+test_truncate_counts_escaped_quote_as_one_character,p1-truncate,agent,kept after edit,,docstring: agreed by Becker -> to be reviewed by Becker
+test_truncate_literal_starting_with_escaped_quote_keeps_prefix,p1-truncate,agent,kept,,prefix only; exact output in xfail test (B2)
+test_truncate_literal_starting_with_escaped_quote_is_one_valid_literal,p1-truncate,agent,kept (bug),R1 exception (E3),xfail strict; see BUGS.md B2
+test_truncate_keeps_first_n_characters_of_content,p1-truncate,agent,kept,,
+test_truncate_leaves_literal_of_exactly_n_characters_unchanged,p1-truncate,agent,kept,,
+test_truncate_strings_accepts_one,p1-truncate,agent,kept (bug),R1 exception (E3),xfail strict raises=SQLParseError; see BUGS.md B3
