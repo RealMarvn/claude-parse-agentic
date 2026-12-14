@@ -6,6 +6,7 @@
     "blockWritesOutsideWorkingDirectories": true,
     "allow": [
       "Bash(uv run --frozen --group dev pytest *)",
+      "Bash(uv run --frozen --group dev --python 3.10 pytest *)",
       "Bash(./scripts/mut.sh *)",
       "Bash(python3 scripts/check_protected.py)",
       "Bash(python3 scripts/check_slice.py *)",
@@ -29,6 +30,9 @@
       "Edit(/pyproject.toml)",
       "Edit(/uv.lock)",
       "Edit(/SPEC.md)",
+      "Edit(/M1.md)",
+      "Edit(/BUGS.md)",
+      "Edit(/README.md)",
       "Edit(/CLAUDE.md)",
       "Edit(/AGENTS.md)",
       "Read(./.env)",
@@ -51,7 +55,9 @@
     "enabled": true,
     "allowUnsandboxedCommands": false,
     "filesystem": {
-      "allowWrite": ["~/.cache/uv"]
+      "allowWrite": [
+        "~/.cache/uv"
+      ]
     },
     "network": {
       "allowedDomains": []

@@ -4,10 +4,10 @@
     python3 scripts/check_slice.py s1-case
 
 AC-1  sqlparse/ and existing tests unchanged (scripts/check_protected.py)
-AC-2  the whole test suite passes
+AC-2  the whole test suite passes on Python 3.13 and 3.10
 AC-3  every mutant of the slice is killed, or labelled `equivalent`
       by a human in labels/equivalent.csv
-AC-4  every test function in tests/mutation/ names its oracle: its
+AC-4  there is at least one test, and every test function in tests/mutation/ names its oracle: its
       docstring starts with "Oracle:" (docs / hand-derived / second formatter)
 
 Exit 0 only if all four hold. Prints the slice's mutation score with and
@@ -15,6 +15,7 @@ without the labelled equivalent mutants.
 """
 import ast
 import csv
+import os
 import pathlib
 import subprocess
 import sys
@@ -50,10 +51,16 @@ def ac1() -> bool:
 
 
 def ac2() -> bool:
-    r = run(["uv", "run", "--frozen", "--group", "dev", "pytest", "tests/", "-q"])
-    last = (r.stdout.strip().splitlines() or ["(no output)"])[-1]
-    print(f"AC-2 {'ok' if r.returncode == 0 else 'FAILED'}: {last}")
-    return r.returncode == 0
+    ok = True
+    for py in ("3.13", "3.10"):
+        r = run(["uv", "run", "--frozen", "--group", "dev", "--python", py, "pytest", "tests/", "-q"],
+                env={**os.environ, "UV_PYTHON_DOWNLOADS": "never"})
+        last = (r.stdout.strip().splitlines() or r.stderr.strip().splitlines() or ["(no output)"])[-1]
+        if r.returncode != 0 and "Python downloads are set to 'never'" in r.stdout + r.stderr:
+            last = f"Python {py} not installed; run `uv python install {py}` outside the agent"
+        print(f"AC-2 [{py}] {'ok' if r.returncode == 0 else 'FAILED'}: {last}")
+        ok = ok and r.returncode == 0
+    return ok
 
 
 def ac3(patterns: list[str]) -> bool:
@@ -94,16 +101,21 @@ def _match(name: str, pattern: str) -> bool:
 
 def ac4() -> bool:
     missing = []
+    count = 0
     for path in sorted((ROOT / "tests" / "mutation").glob("test_*.py")):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef) and node.name.startswith("test"):
+                count += 1
                 doc = ast.get_docstring(node) or ""
                 if not doc.startswith("Oracle:"):
                     missing.append(f"{path.relative_to(ROOT)}::{node.name}")
     for m in missing:
         print(f"  no oracle: {m}")
-    print(f"AC-4 {'ok' if not missing else 'FAILED'}: {len(missing)} tests without 'Oracle:' docstring")
+    if count == 0:
+        print("AC-4 FAILED: no test functions in tests/mutation/ yet")
+        return False
+    print(f"AC-4 {'ok' if not missing else 'FAILED'}: {len(missing)} of {count} tests without 'Oracle:' docstring")
     return not missing
 
 

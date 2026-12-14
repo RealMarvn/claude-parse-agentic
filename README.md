@@ -25,6 +25,7 @@ Tested on macOS (Apple silicon) and Linux. Versions we use:
 # 1. Clone and install (network needed once, outside the agent)
 git clone <our-fork-url> sqlparse && cd sqlparse
 uv sync --frozen --group dev --group mut
+uv python install 3.10      # for AC-2 on the oldest supported Python
 
 # 2. Sanity checks, by hand
 uv run --frozen --group dev pytest tests/ -q      # 537 passed, 2 xfailed, 1 xpassed

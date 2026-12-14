@@ -28,6 +28,8 @@ PROTECTED = (
     r"uv\.lock",
     r"SPEC\.md",
     r"M1\.md",
+    r"BUGS\.md",
+    r"README\.md",
     r"CLAUDE\.md",
     r"AGENTS\.md",
 )
