@@ -17,8 +17,8 @@ Tested on macOS (Apple silicon) and Linux. Versions we use:
 | Python | 3.13 (installed by uv) | `uv run python --version` |
 | pytest | 9.0.3 (from `uv.lock`) | `uv run --frozen --group dev pytest --version` |
 | mutmut | 3.10.0 (pinned, group `mut`) | `./scripts/mut.sh results \| head -1` |
-| Claude Code | 2.1.x, fill in: `claude --version` | `claude --version` |
-| Model | Claude Sonnet 5.5 (`.claude/settings.json`) | `/status` in Claude Code |
+| Claude Code | 2.1.332 or newer | `claude --version` |
+| Model | Claude Opus 5.5 (`.claude/settings.json`) | `/status` in Claude Code |
 | MCP servers | none; the project adds no `.mcp.json` | `claude mcp list` |
 
 ```bash
