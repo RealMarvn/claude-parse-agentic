@@ -64,6 +64,33 @@
     "filesystem": {
       "allowWrite": [
         "~/.cache/uv"
+      ],
+      "denyWrite": [
+        "sqlparse",
+        "tests/files",
+        "tests/__init__.py",
+        "tests/conftest.py",
+        "tests/test_cli.py",
+        "tests/test_dos_prevention.py",
+        "tests/test_format.py",
+        "tests/test_grouping.py",
+        "tests/test_keywords.py",
+        "tests/test_parse.py",
+        "tests/test_regressions.py",
+        "tests/test_split.py",
+        "tests/test_tokenize.py",
+        "tests/test_utils.py",
+        ".claude",
+        "scripts",
+        "labels",
+        "pyproject.toml",
+        "uv.lock",
+        "SPEC.md",
+        "M1.md",
+        "BUGS.md",
+        "README.md",
+        "CLAUDE.md",
+        "AGENTS.md"
       ]
     },
     "network": {
