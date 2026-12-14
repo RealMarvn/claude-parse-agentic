@@ -1,1 +1,7 @@
 test,slice,proposed_by,decision,rule,note
+test_case_end_aligned_with_case_when_case_not_at_line_start,s1-case,agent,kept after edit,,when indent 12->11 after our review
+test_case_and_inside_when_is_indented_past_when_keyword,s1-case,agent,kept,,
+test_case_short_branch_stays_on_case_line_within_wrap_after,s1-case,agent,kept after edit,,docstring: full docs quote instead of cut quote
+test_case_branch_wraps_when_case_line_exceeds_wrap_after,s1-case,agent,kept,,
+test_case_branch_does_not_wrap_one_below_wrap_after,s1-case,agent,kept,,
+test_case_branch_does_not_wrap_at_exactly_wrap_after,s1-case,agent,kept (bug),R1 exception (E3),xfail strict; see BUGS.md

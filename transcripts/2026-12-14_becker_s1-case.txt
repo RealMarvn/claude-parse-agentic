@@ -1,0 +1,1184 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.332
+           Opus 5.5 · Claude Pro
+ ▘▘   ▝▝   ~/Documents/Agentic-Coding/sqlparse
+
+▎ [✻] [✻] [✻] · Share Claude Code and earn $10 in usage credits · /passes
+
+❯ /model                                                                        
+  ⎿  Set model to Opus 5.5 and saved as your default for new sessions
+          .claude/settings.json pins Sonnet 5.5 — that applies on restart
+
+❯ Before doing anything read CLAUDE.md and SPEC.md. After that, without         
+  changing ay file, run python3 scrips/check_slice.py s1-case and tell me in 5  
+  bullets: which files you are allowed to write, which commands you are allowed 
+  to run without asking and what AC-2 to AC-4 check. How many mutants of the    
+  slice survive and which oracle sources SPEC.md allows. If anything in         
+  CLAUDE.md, SPEC.md or the tool output contradicts in any way, tell me.        
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ Note: your command said scrips/; the file is scripts/check_slice.py, so I'm
+  running that.
+
+  Listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+⏺ I read CLAUDE.md, SPEC.md and .claude/settings.json, then ran the slice check.
+  I changed no files. Your command said scrips/; I ran scripts/check_slice.py.
+  The check printed SLICE NOT DONE (exit 1): AC-1, AC-2 and AC-4 passed, AC-3
+  failed.
+
+  - Files I may write: only files under tests/mutation/, which so far holds just
+    an empty __init__.py. Everything else is off limits, including sqlparse/,
+    existing tests, tests/files/, .claude/, scripts/, labels/, pyproject.toml,
+    uv.lock, SPEC.md, CLAUDE.md and AGENTS.md. A hook (guard.py) and a Stop-time
+    check (check_protected.py) enforce this.
+  - Commands I may run without asking: uv run --frozen --group dev pytest …,
+    ./scripts/mut.sh …, python3 scripts/check_protected.py and python3 
+    scripts/check_slice.py …. Any other uv run or python3 command, plus git add
+    and git commit, needs your OK. git push, curl, wget, package installs and rm
+    -rf are blocked, and so is make test.
+  - What AC-2 to AC-4 check:
+    - AC-2: the whole test suite passes on Python 3.13 and 3.10.
+    - AC-3: every mutant in the slice is killed, timed out, or labelled
+      equivalent by a human in labels/equivalent.csv.
+    - AC-4: every new test's docstring starts with Oracle:.
+  - Survivors: 9 of 59 (score 50/59 = 84.7%). All are in
+    ReindentFilter._process_case: mutmut_11, 21, 22, 26, 27, 31, 32, 35 and 49.
+    That matches SPEC's "59 mutants, 9 undetected".
+  - Allowed oracle sources, in this order: (1) the docs: docs/source/api.rst and
+    examples in docs/source/*.rst, quoted; (2) hand-derived output with a
+    one-sentence reason, reviewed by the other partner; (3) a second formatter
+    or an older sqlparse release, only as a hint and never as the only oracle.
+
+  Contradictions and gaps I found:
+  1. AC-2 only covers one Python version. SPEC requires 3.13 and 3.10, but
+     check_slice.py runs pytest once, on the default interpreter. So "AC-2 ok"
+     says nothing about 3.10. A 3.10 run (uv run --frozen --group dev --python 
+     3.10 pytest …) doesn't match the allow rule because the flags are in a
+     different order, so it would need your OK. It may also fail without network
+     access if 3.10 isn't installed.
+  2. Rules on bugs conflict. SPEC says a suspected bug goes into BUGS.md.
+     CLAUDE.md says I may only write under tests/mutation/, so I can't touch
+     BUGS.md and can only tell you about it. The same applies to
+     labels/agent_tests.csv, which AC-7 needs.
+  3. Rules on "second formatter" conflict. CLAUDE.md lists it as a valid
+     docstring oracle on its own; SPEC says it can never be the only oracle. The
+     checker only looks for the Oracle: prefix, so it can't catch this.
+  4. AC-4 passes because there are no tests yet. tests/mutation/ has no test
+     functions, so the "0 tests without docstring" result proves nothing.
+  5. AGENTS.md disagrees with CLAUDE.md. It recommends make test and --python 
+     3.11. CLAUDE.md says its own rules win, so this is resolved, but it's a
+     contradiction in the text.
+  6. The suite reports "1 xpassed". A non-strict xfail test somewhere in the
+     existing suite now passes. That doesn't fail AC-2, but it could hide a test
+     whose status changed.
+  7. Smaller settings mismatches:
+     - Only Edit(/tests/mutation/**) is pre-allowed, not Write, so creating new
+       test files will prompt you.
+     - The sandbox lets shell commands write anywhere in the repo, so only the
+       hook stops writes outside tests/mutation/.
+     - The /model output said settings.json pins Sonnet 5.5, but the file now
+       contains claude-opus-5-5.
+     - Commit c715d1c says M1.md is protected, but it isn't in the deny list
+       (guard.py may cover it).
+
+✻ Brewed for 39s · done 12:25
+
+※ recap: We're adding tests to kill surviving mutants in sqlparse, starting with slice s1-case, where 9 of 59 mutants in `_process_case` still survive. Next, you decide whether to fix the AC-2 and BUGS.md rule conflicts, then I write tests. (turn off recaps in /config)
+
+❯ /model opus                                                                   
+  ⎿  Set model to Opus 5.5 and saved as your default for new sessions
+          .claude/settings.json pins Opus 5.5 — that applies on restart
+
+❯ We ve updated the setup because of them: CLAUDE.md, scripts/check_sclice.py   
+  and .claude/settings.json changed, so please re-read CLAUDE.md first.         
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+⏺ I re-read CLAUDE.md and the diff from commit 4bb8e47. Now I'll re-run the
+  slice check against the new setup:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I re-read CLAUDE.md and the changes in commit 4bb8e47, then re-ran python3 
+  scripts/check_slice.py s1-case. Your message says check_sclice.py; I took that
+  to mean scripts/check_slice.py. Six of the seven points I raised are now
+  closed:
+
+  ┌───────────────────┬─────────────────────────────────────────────────────┐
+  │   Earlier point   │                         Now                         │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ AC-2 tested only  │ The checker runs 3.13 and 3.10, with Python         │
+  │ one Python        │ downloads turned off. Both pass. The 3.10 command   │
+  │ version           │ is now pre-allowed.                                 │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │                   │ CLAUDE.md now says only humans write labels/,       │
+  │ I couldn't write  │ BUGS.md and M1.md; I report suspected bugs in chat. │
+  │ BUGS.md           │  BUGS.md and README.md are now protected in         │
+  │                   │ guard.py and in the deny list.                      │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ A second          │ CLAUDE.md now requires a quoted docs section or a   │
+  │ formatter could   │ hand-derived reason. A second formatter can only be │
+  │ be the only       │  named in addition, which matches SPEC.             │
+  │ oracle            │                                                     │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ AC-4 passed with  │ It now fails when there are no tests: "AC-4 FAILED: │
+  │ no tests          │  no test functions in tests/mutation/ yet".         │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ M1.md not in the  │ It's now in the deny list.                          │
+  │ deny list         │                                                     │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ Model mismatch    │ settings.json says Opus 5.5 again.                  │
+  └───────────────────┴─────────────────────────────────────────────────────┘
+
+  The re-run printed SLICE NOT DONE (exit 1):
+  - AC-1 and AC-2 pass on both versions.
+  - AC-3 still has the same 9 survivors in _process_case: mutmut_11, 21, 22, 26,
+    27, 31, 32, 35 and 49.
+  - AC-4 fails because there are no tests yet.
+
+  Small gaps still open:
+  1. Outdated docstring: the description in scripts/check_slice.py still lists
+     the oracle options as "(docs / hand-derived / second formatter)", which
+     doesn't match the new CLAUDE.md rule. The checker only looks for the
+     Oracle: prefix, so it doesn't change any result.
+  2. New test files will prompt you: only Edit(/tests/mutation/**) is
+     pre-allowed, not Write, so you'll get an approval prompt each time I create
+     a file.
+  3. "1 xpassed" is still there: a non-strict xfail test in the existing suite
+     passes on both versions. That's upstream and protected, so I'm only
+     mentioning it.
+  4. Shell writes: the sandbox still lets shell commands write anywhere in the
+     repo, so the hook and check_protected.py remain the only guard.
+
+  None of these block the work. Next I'd look at the 9 survivors with
+  ./scripts/mut.sh show and write tests in tests/mutation/. Should I start?
+
+✻ Brewed for 23s · done 12:31
+
+❯ Dont start writing tests yet! First go through the 9 survivors                
+  (./scripts/mut.sh show <name> for each) and put them in a table for me: what  
+  the mutant changes, the smallest sqlparse.format(..., reindent=True) input    
+  where the correct ouput differs from the mutants, and how you know that       
+  output is correct, either a quote from docs/source or a one-liner derivation  
+  by hand. Dont run format() and copy what it prints. If you think a mutant     
+  cant be killed, tell me and also why                                          
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Auto mode lets Claude handle permission prompts automatically — Claude
+  checks each tool call for risky actions and prompt injection before 
+  executing. Actions Claude identifies as safe are executed, while 
+  actions Claude identifies as risky are blocked and Claude may try a 
+  different approach. Ideal for long-running tasks. Claude can make 
+  mistakes that allow harmful commands to run, it's recommended to only 
+  use in isolated environments. Shift+Tab to change mode.
+
+⏺ mut.sh show crashes on all 9 mutants because mutmut can't find _process_case.
+  I'm checking mut.sh and the mutmut working directory to see if the mutated
+  code can be read directly. · summary
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ The mutated code is in mutants/sqlparse/filters/reindent.py. Reading it is
+  read-only, so I'll diff each mutant against the original _process_case myself:
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ python3 - <<'EOF'
+     import ast, difflib…
+  ⎿  Not run · permission denied
+     │ Reason: PreToolUse:Bash hook error: BLOCKED by .claude/hooks/guard.py: 'python3 - <<'EOF'
+
+⏺ I've stopped before building the table: I couldn't get the 9 mutant diffs. One
+  failure is in mutmut and the other is the guard hook.
+
+  1. ./scripts/mut.sh show <name> crashes for all 9 mutants. It prints
+     FileNotFoundError: Could not find original function "_process_case" from
+     mutmut's get_diff_for_mutant. My guess is that mutmut 3.10 can't map the
+     mangled name (xǁReindentFilterǁ_process_case) back to a class method, so
+     show may be broken for every method mutant, not just this slice. That's a
+     guess; I didn't investigate further.
+  2. The guard hook then blocked my workaround. The mutated code is in
+     mutants/sqlparse/filters/reindent.py. I ran a Python script that only reads
+     that file and diffs each __mutmut_N against __mutmut_orig, writing
+     nothing. guard.py rejected it as "looks like it writes to a protected
+     path", which is a false positive. CLAUDE.md says to stop when the hook
+     blocks me rather than find another way, so I haven't read the mutated code
+     any other way. I'm not guessing at the mutants from the original source
+     either, because the table would then be made up.
+
+  What I have: the original _process_case
+  (sqlparse/filters/reindent.py:233-254), which matches SPEC's numbers. It
+  decides where to break lines inside a CASE (offset, end_pos > self.wrap_after,
+  compact, the len("WHEN ") offset, and the newline before END).
+
+  How do you want me to get the diffs?
+  - A. Let me use the Read tool on mutants/sqlparse/filters/reindent.py,
+    restricted to the _process_case mutants. It's read-only and the guard
+    doesn't check it, but I'd only do it with your OK.
+  - B. Run the diff yourself by typing ! <command>, so the output lands in this
+    chat. I can give you the exact command.
+  - C. Fix the tooling first: make mut.sh show work, and/or stop guard.py from
+    flagging read-only commands that mention sqlparse/.
+
+  Once I have the diffs, I'll build the table with a hand-derived expected
+  output and a docs quote or one-line derivation for each mutant, without
+  running format(). I'll also flag any mutant I think can't be killed.
+
+✻ Cogitated for 27s · done 12:36
+
+❯ Both issues are now fixed. The mutmut config copied the whole sqlparse        
+  package over the mutation files, so no diff, and the guard flagged read-only  
+  Python. First regenerate the mutants with ./scripts/mut.sh run                
+  "sqlparse.filters.reindent.xǁReindentFilterǁ_process_case*", then use         
+  ./scripts/mut.sh show for each of the survivors and build the table. No tests 
+  yet! And dont run format to get the outputs                                   
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ uv is trying to rebuild the local sqlparse package and needs hatchling from
+  PyPI, which the no-network rule forbids. I'll check what changed to trigger
+  the rebuild before trying anything else.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The fix changed pyproject.toml, so uv wants to reinstall sqlparse, and
+  building it needs hatchling. I'll check whether a copy is already cached
+  locally:
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ hatchling is already in the local uv cache, so I'll retry with uv in offline
+  mode. That keeps the no-network rule and installs nothing new.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Offline mode got the build past its earlier failure, but mutmut crashes on
+  creating its process pool because the sandbox blocks a sysconf call. I'm
+  checking whether show still works with the existing mutants. · summary
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I still haven't built the table: mut.sh run can't regenerate the mutants
+  inside my sandbox, so I couldn't run show on the survivors. Two things stopped
+  it:
+
+  1. Network for the rebuild. Your fix changed pyproject.toml, so uv rebuilds
+     the local sqlparse package, which needs hatchling from pypi.org. I didn't
+     allow pypi.org (no network). hatchling is already in the local uv cache, so
+     I re-ran with UV_OFFLINE=1 and the build went through. That's no network
+     and no new package, but it is a change to the command.
+  2. The sandbox blocks mutmut's worker processes. With the build fixed, mutmut
+     fails when it starts its process pool: os.sysconf("SC_SEM_NSEMS_MAX") →
+     PermissionError: [Errno 1] Operation not permitted. I can't take commands
+     out of the sandbox, and mutmut has no single-process mode that avoids the
+     pool, so I stopped there.
+
+  Side effect: the failed run seems to have reset mutants/. show for
+  _process_case__mutmut_11 now says Could not find mutant, where before it said
+  "could not find original function". There's nothing usable to read until a
+  full run finishes. Nothing outside mutants/ changed.
+
+  To get going, run this yourself; the ! prefix runs it outside my sandbox and
+  puts the output in this chat:
+
+  ! ./scripts/mut.sh run 
+  "sqlparse.filters.reindent.xǁReindentFilterǁ_process_case*"
+
+  You have network outside the sandbox, so you don't need UV_OFFLINE. Once that
+  has run, show doesn't start worker processes, so I can call it for each
+  survivor and build the table. The expected outputs will be worked out by hand
+  from the docs, without running format().
+
+  For the longer term, two options:
+  - Add UV_OFFLINE=1 (or --offline) to scripts/mut.sh.
+  - Allow ./scripts/mut.sh run to run outside the sandbox, for example with
+    /sandbox exclude "./scripts/mut.sh run *". That's your call, since it also
+    drops the sandbox's protection for that command.
+
+  Without the second one I can't do CLAUDE.md step 5 (checking that a mutant
+  dies) myself either.
+
+✻ Cogitated for 45s · done 12:42
+
+❯ I changed the setup. UV now runs offline via UV_OFFLINE in settings.json and  
+  ./scripts/mut.sh run plus check_slice.py are excluded from the sandbox but    
+  always ask me first. Please run ./scripts/mut.sh run                          
+  "sqlparse.filters.reindent.xǁReindentFilterǁ_process_case*", then use show    
+  for the 9 survivors and build the table. Remember no tests and no format()    
+  for expected outputs!                                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The same error came back, and I likely caused it by wrapping the command in cd
+  … && and piping it through grep | tail, which may have stopped it matching
+  the sandbox exclusion. I'm rerunning it exactly as written. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The run worked: 59 mutants, 50 killed, the same 9 survivors. Now show for
+  each:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the helpers these mutants touch: offset, _get_offset, nl,
+  _process_default, and Case.get_cases. Then the docs for reindent, wrap_after
+  and compact.
+
+  Searched for 2 patterns, ran 1 shell command (ctrl+o to expand)
+
+⏺ The docs don't show how CASE is laid out under reindent. I'll check what the
+  existing upstream tests expect for CASE, as a reference, not as an oracle:
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Those are reindent_aligned tests. I'll look for CASE tests under plain
+  reindent:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I ran ./scripts/mut.sh run 
+  "sqlparse.filters.reindent.xǁReindentFilterǁ_process_case*": 59 mutants, 50
+  killed, and the same 9 survive. Then I ran show for each survivor. I haven't
+  written any tests or run format(); every output below is worked out by hand.
+
+  The docs don't help for CASE. docs/source/ never shows how reindent lays out a
+  CASE. wrap_after is documented only for lists: "The column limit (in 
+  characters) for wrapping comma-separated lists." So every oracle below is
+  hand-derived, using these three reference points:
+  - Layout: the upstream tests test_case and test_case2
+    (tests/test_format.py:538-555). WHEN and ELSE lines start 4 columns right of
+    case, and end is in the same column as case.
+  - Continuation lines: the source comment at reindent.py:248 says lines inside
+    a branch get an extra offset of len("when ") (5).
+  - wrap_after on CASE: I read it as SPEC E8 does: "wrap only when the limit is 
+    exceeded." A branch stays on the case line if that line, without end, fits
+    in wrap_after characters; end always gets its own line.
+
+  In the table, ↵ marks a line break.
+
+  Mutant: 11
+  What it changes: Outer offset(self, _get_offset(case)) → offset(self, ), so
+    end loses the column of case
+  Smallest input: format("select case when a then b end", reindent=True)
+  Correct output: select case↵ when a then b↵ end
+  Mutant output: …↵end (end at column 0)
+  Why the correct output is right: Moving case 7 columns right must move the
+    whole block 7 columns right. case starts at column 7, so end belongs at
+    column 7 and when at 7+4=11.
+  ────────────────────────────────────────
+  Mutant: 49
+  What it changes: offset(self, len("WHEN ")) → offset(self, ) around
+    processing the branch contents
+  Smallest input: format("case when a and b then c end", reindent=True)
+  Correct output: case↵ when a↵ and b then c↵end
+  Mutant output: …↵ and b then c↵… (and at column 4)
+  Why the correct output is right: and starts a new line; per the comment it
+    goes 5 further than when, so at column 4+5=9, under a.
+  ────────────────────────────────────────
+  Mutant: 21
+  What it changes: ''.join(cond) → 'XXXX'.join(cond) (WHEN part measured too
+    long)
+  Smallest input: format("case when a then b end", reindent=True,
+    wrap_after=25)
+  Correct output: case when a then b↵end
+  Mutant output: case↵ when a then b↵end
+  Why the correct output is right: The line case when a then b is 18
+    characters, which is ≤ 25, so nothing wraps. That holds under any sensible
+    reading of the limit.
+  ────────────────────────────────────────
+  Mutant: 22
+  What it changes: str(x) → str(None) for each WHEN token (each counts as 4
+    characters)
+  Smallest input: same as 21
+  Correct output: same as 21
+  Mutant output: same as 21
+  Why the correct output is right: same as 21
+  ────────────────────────────────────────
+  Mutant: 26
+  What it changes: ''.join(value) → 'XXXX'.join(value) (THEN part measured too
+    long)
+  Smallest input: same as 21
+  Correct output: same as 21
+  Mutant output: same as 21
+  Why the correct output is right: same as 21
+  ────────────────────────────────────────
+  Mutant: 27
+  What it changes: str(x) → str(None) for each THEN token
+  Smallest input: same as 21
+  Correct output: same as 21
+  Mutant output: same as 21
+  Why the correct output is right: same as 21
+  ────────────────────────────────────────
+  Mutant: 31
+  What it changes: end_pos = offset + 1 + … → offset - 1 + … (wraps 2
+    characters too late)
+  Smallest input: format("case when a then b end", reindent=True,
+    wrap_after=17)
+  Correct output: case↵ when a then b↵end
+  Mutant output: case when a then b↵end
+  Why the correct output is right: 18 > 17, so the branch must wrap. On its
+    own line it is 17 characters, so it fits there.
+  ────────────────────────────────────────
+  Mutant: 32
+  What it changes: + 1 → + 2 (wraps 1 character too early)
+  Smallest input: format("case when a then b end", reindent=True,
+    wrap_after=19)
+  Correct output: case when a then b↵end
+  Mutant output: case↵ when a then b↵end
+  Why the correct output is right: 18 ≤ 19, so the branch is not over the
+    limit and must not wrap.
+  ────────────────────────────────────────
+  Mutant: 35
+  What it changes: end_pos > wrap_after → >=
+  Smallest input: same as 32
+  Correct output: same as 32
+  Mutant output: same as 32
+  Why the correct output is right: same as 32 (an E8 boundary mutant)
+
+  I chose wrap_after values where my reading and today's code agree, so none of
+  the expected outputs depends on the code's arithmetic. I computed the mutants'
+  results from the code only to check that each input separates mutant from
+  original. That comes to five tests: rows 11, 49, the shared row for
+  21/22/26/27, 31, and the shared row for 32/35.
+
+  Kill-ability: I think all 9 can be killed and none is equivalent. Mutant 11
+  only shows on the end line: the when column comes out the same either way,
+  because the inner offset is relative to the outer one.
+
+  Suspected bug for you to decide (E8): with wrap_after=18, today's code
+  computes end_pos = 4 + 1 + len("when a then b ") = 19 > 18 and wraps the
+  branch. But the line case when a then b is exactly 18 characters, which
+  doesn't exceed the limit. Two things cause this: end_pos counts the space
+  before end, and it adds +1. Under the "wrap only when exceeded" reading,
+  that's off by one. No test above depends on it. If you both agree on that
+  reading, it becomes a xfail(strict=True) test and a BUGS.md entry, which only
+  you can write.
+
+  Decisions I need before writing the tests:
+  1. Do you accept the layout taken from upstream test_case/test_case2 plus the
+     len("when ") comment as a hand-derived oracle, given that the docs don't
+     cover CASE?
+  2. Do you agree with my reading of wrap_after for CASE (lines measured without
+     end; end always on its own line)? It's E8, so you both have to agree
+     before a test is kept.
+
+✻ Brewed for 2m 28s · done 12:49
+
+❯ 1. Yes, we use the upstream test_case/test_case2 layout plus the len("when ") 
+  comment as reference. Say so explicitly in each docstring, e.g. "Oracle:      
+  hand-derived; CASE layout as in upstream tests test_case/test_case2".         
+  2. Your wrap_after values work for me. The expected output is the same under  
+  any reading. But before I call wrap_after=18 case a bug: read                 
+  _process_identifierlist (do not run it!) and compare how lists count position 
+  against wrap_after. If lists also add +1 per token and wrap when the length   
+  equals the limit, then CASE is just following the same convention and it is   
+  not a bug. Tell me what you find and then start with the test for mutant 11.  
+  Show it to me before you ran anything!!!                                      
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Finding on _process_identifierlist: lists use a different convention from
+  CASE. I read the code and did not run it. The non-function branch is at
+  sqlparse/filters/reindent.py, in the _process_identifierlist method shown
+  above:
+
+  first = next(identifiers.pop(0).flatten())          # first item removed from 
+  the count
+  num_offset = ... self._get_offset(first)            # offset = column of the 
+  first item
+  position = 0
+  for token in identifiers:
+      position += len(token.value) + 1                 # "Add 1 for the ',' 
+  separator"
+      if position > (self.wrap_after - self.offset):   # strict >, same as CASE
+          ...insert newline before token...
+          position = 0
+
+  - The comparison is the same: strict >, like CASE's end_pos > wrap_after.
+  - The +1 means something different.
+    - In lists it stands for the comma, a character that really is on the line.
+    - In CASE the +1 is the space after case, which is legitimate. The extra
+      character comes from str_value, which includes the whitespace token before
+      end or before the next WHEN. SerializerUnicode strips that space
+      (line.rstrip()), so it never shows up in the output.
+  - Lists measure too little, not too much. position leaves out the first item's
+    length and the space after each comma. So a list line can go past the
+    limit, and never wraps exactly at the limit.
+  - An upstream test confirms the list behaviour.
+    test_identifier_list_with_wrap_after (tests/test_format.py:494) uses
+    wrap_after=14 and expects select foo, bar,, which is 16 characters. Worked
+    through by hand: the offset is 7, bar gives 4 (not > 7), and baz gives 8
+    (> 7), so it wraps before baz.
+
+  So the condition you set isn't met. Lists add +1 per item, but they don't wrap
+  when the length equals the limit; they wrap later. CASE isn't following the
+  list convention: the two code paths are each off from "the column limit", in
+  opposite directions (lists by several characters too permissive, CASE by one
+  character too strict). Whether wrap_after=18 counts as a bug is still your
+  call. The list behaviour is outside this slice (s2–s4).
+
+  Now the test for mutant 11. Per your instructions I'm writing the file but not
+  running anything yet:
+
+⏺ Write(tests/mutation/test_s1_case.py)
+  ⎿  Wrote 16 lines to tests/mutation/test_s1_case.py
+       1 """Mutation tests for slice s1-case: ReindentFilter._process_cas
+         e."""
+       2 import sqlparse
+       3 
+       4 
+       5 def test_case_end_aligned_with_case_when_case_not_at_line_start(
+         ):
+       6     """Oracle: hand-derived; CASE layout as in upstream tests te
+         st_case/test_case2
+       7     (WHEN/ELSE 4 columns right of CASE, END in the column of CAS
+     … +10 lines (ctrl+o to expand)
+
+⏺ Before running anything, I wrote the test for mutant 11 to
+  tests/mutation/test_s1_case.py:
+
+  """Mutation tests for slice s1-case: ReindentFilter._process_case."""
+  import sqlparse
+
+
+  def test_case_end_aligned_with_case_when_case_not_at_line_start():
+      """Oracle: hand-derived; CASE layout as in upstream tests 
+  test_case/test_case2
+      (WHEN/ELSE 4 columns right of CASE, END in the column of CASE). Here CASE
+      starts at column 7 after "select ", so the whole block shifts by 7: WHEN 
+  at
+      column 11, END at column 7.
+      """
+      sql = 'select case when a then b end'
+      assert sqlparse.format(sql, reindent=True) == '\n'.join([
+          'select case',
+          '            when a then b',
+          '       end',
+      ])
+
+  How I derived the expected output, by hand:
+  - when line: case starts at column 7, and in the upstream layout WHEN is 4
+    columns right of CASE, so when goes at column 11 (11 spaces).
+  - end line: end goes in the same column as case, so 7 spaces.
+  - No trailing spaces: today's code leaves a space after case and after b, but
+    SerializerUnicode strips trailing whitespace from each line. Upstream
+    test_case also expects case with no trailing space.
+  - What the mutant prints instead: end at column 0. The when line is identical
+    in both, because the inner offset is relative to the outer one, so this test
+    only catches the mutant on the end line.
+
+  If you're happy with it, I'll run these, in this order:
+  1. uv run --frozen --group dev pytest tests/mutation/ -q, to check the test
+     passes on today's code.
+  2. ./scripts/mut.sh run 
+     "sqlparse.filters.reindent.xǁReindentFilterǁ_process_case__mutmut_11", to
+     check the mutant dies. This one will ask you first.
+  3. ruff check tests/mutation/ for AC-8. It isn't in the allow list, so it will
+     ask you too.
+
+✻ Cogitated for 42s · done 12:55
+
+❯ Your right! There is no shared convention, so wrap_after=18 stays a bug       
+  candidate. We add xfail(strict=True) test for it after the nine mutant tests. 
+                                                                                
+  Before you run: count the leading spaces in your when line. Your derivation   
+  says column 11, does the string match that? Fix it and if not, show me the    
+  corected line, and then go  as planned with steps 1 to 3                      
+
+⏺ I'll count the spaces with a tool rather than by eye:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Good catch: the when line has 12 spaces, so when would start at column 12, not
+  11 as the derivation says. The end line is right at 7. Fixing:
+
+⏺ Update(tests/mutation/test_s1_case.py)
+  ⎿  Added 1 line, removed 1 line
+      11      sql = 'select case when a then b end'
+      12      assert sqlparse.format(sql, reindent=True) == '\n'.join([
+      13          'select case',
+      14 -        '            when a then b',                           
+      14 +        '           when a then b',                            
+      15          '       end',
+      16      ])
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The corrected line now has 11 spaces, so when starts at column 11:
+
+          '           when a then b',
+
+  Step 1, the test on today's code:
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ Mutant 11 is dead. You were right: the when line had 12 spaces but the
+  derivation says column 11. I fixed it to 11 and checked the count with a tool.
+  The end line was already right at 7 spaces.
+
+  The corrected line in tests/mutation/test_s1_case.py:
+          '           when a then b',
+
+  The three steps:
+  1. pytest on today's code: 1 passed.
+  2. mut.sh run for _process_case__mutmut_11: killed.
+  3. ruff check tests/mutation/: all checks passed.
+
+  That leaves 8 survivors: 49, the 21/22/26/27 group, 31, and the 32/35 group.
+  After those, the xfail(strict=True) test for the wrap_after=18 bug candidate
+  goes last. Next I'll write the test for mutant 49 and show it to you before
+  running anything, as with this one.
+
+✻ Worked for 17s · done 12:59
+
+❯ Good job! Carry on with 49, then the 21/22/26/27 grup, 32 and 23/35, same     
+  routine echa time: show me the test, wait for my okay and then pytest and     
+  mut.sh run. For the grouped rows, run mut.sh on every mutant in the group.    
+  Not just one                                                                  
+⏺ I'm reading "32 and 23/35" as 31 and 32/35. Mutant 23 was already killed, and
+  31 is the row still open. Here is the test for mutant 49; I'm writing it now
+  and running nothing yet:
+
+⏺ Update(tests/mutation/test_s1_case.py)
+  ⎿  Added 16 lines
+      14          '           when a then b',
+      15          '       end',
+      16      ])
+      17 +                                                               
+      18 +                                                               
+      19 +def test_case_and_inside_when_is_indented_past_when_keyword(): 
+      20 +    """Oracle: hand-derived; CASE layout as in upstream tests t
+         +est_case/test_case2                                            
+      21 +    (WHEN 4 columns right of CASE, END in the column of CASE), 
+         +plus the comment in                                            
+      22 +    ReindentFilter._process_case that lines inside a branch get
+         + an extra offset of                                            
+      23 +    len("when "). WHEN is at column 4, so the AND line starts a
+         +t column 4 + 5 = 9,                                            
+      24 +    under "a".                                                 
+      25 +    """                                                        
+      26 +    sql = 'case when a and b then c end'                       
+      27 +    assert sqlparse.format(sql, reindent=True) == '\n'.join([  
+      28 +        'case',                                                
+      29 +        '    when a',                                          
+      30 +        '         and b then c',                               
+      31 +        'end',                                                 
+      32 +    ])                                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Here is the test for mutant 49, added to tests/mutation/test_s1_case.py. I
+  haven't run it.
+
+  def test_case_and_inside_when_is_indented_past_when_keyword():
+      """Oracle: hand-derived; CASE layout as in upstream tests 
+  test_case/test_case2
+      (WHEN 4 columns right of CASE, END in the column of CASE), plus the 
+  comment in
+      ReindentFilter._process_case that lines inside a branch get an extra 
+  offset of
+      len("when "). WHEN is at column 4, so the AND line starts at column 4 + 5 
+  = 9,
+      under "a".
+      """
+      sql = 'case when a and b then c end'
+      assert sqlparse.format(sql, reindent=True) == '\n'.join([
+          'case',
+          '    when a',
+          '         and b then c',
+          'end',
+      ])
+
+  I counted the spaces with a tool: case 0, when a 4, and b then c 9, end 0.
+  That matches the derivation.
+
+  Why this input:
+  - and starts a new line: AND is one of reindent's line-break keywords, and it
+    sits directly inside the CASE group, so a line break is inserted before it
+    while the branch contents are processed.
+  - Correct indent: at that point the indent is the WHEN column (4) plus
+    len("when ") (5), so and goes at column 9, under a.
+  - Mutant output: the mutant drops the +5, so and would start at column 4,
+    under when. The other three lines are the same in both versions.
+  - No trailing spaces: the space before and is removed when the line break goes
+    in, and SerializerUnicode strips any that remain.
+
+  If you say okay, I'll run uv run --frozen --group dev pytest tests/mutation/ 
+  -q and then ./scripts/mut.sh run 
+  "sqlparse.filters.reindent.xǁReindentFilterǁ_process_case__mutmut_49".
+
+✻ Sautéed for 15s · done 13:01
+
+❯ Go ahead and run both. Then continue with 21/22/26/27 group and remember to   
+  run mut.sh on all four mutants.                                               
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Mutant 49 is dead (2 passed, 🎉 mutmut_49). Now the test for the 21/22/26/27
+  group, which I'm writing without running:
+
+⏺ Update(tests/mutation/test_s1_case.py)
+  ⎿  Added 14 lines
+      30          '         and b then c',
+      31          'end',
+      32      ])
+      33 +                                                               
+      34 +                                                               
+      35 +def test_case_short_branch_stays_on_case_line_within_wrap_after
+         +():                                                            
+      36 +    """Oracle: docs/source/api.rst, wrap_after: "The column lim
+         +it (in characters)                                             
+      37 +    for wrapping"; hand-derived for CASE (agreed reading: wrap 
+         +a branch only when                                             
+      38 +    the line exceeds the limit; END always on its own line as i
+         +n upstream tests                                               
+      39 +    test_case/test_case2). "case when a then b" is 18 character
+         +s, well below 25,                                              
+      40 +    so the branch is not wrapped.                              
+      41 +    """                                                        
+      42 +    sql = 'case when a then b end'                             
+      43 +    assert sqlparse.format(sql, reindent=True, wrap_after=25) =
+         += '\n'.join([                                                  
+      44 +        'case when a then b',                                  
+      45 +        'end',                                                 
+      46 +    ])                                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Mutant 49 is dead. pytest gave 2 passed, and mut.sh run reported 🎉 for
+  _process_case__mutmut_49.
+
+  Here is the test for the 21/22/26/27 group. It's in the file, but I haven't
+  run it.
+
+  def test_case_short_branch_stays_on_case_line_within_wrap_after():
+      """Oracle: docs/source/api.rst, wrap_after: "The column limit (in 
+  characters)
+      for wrapping"; hand-derived for CASE (agreed reading: wrap a branch only 
+  when
+      the line exceeds the limit; END always on its own line as in upstream 
+  tests
+      test_case/test_case2). "case when a then b" is 18 characters, well below 
+  25,
+      so the branch is not wrapped.
+      """
+      sql = 'case when a then b end'
+      assert sqlparse.format(sql, reindent=True, wrap_after=25) == '\n'.join([
+          'case when a then b',
+          'end',
+      ])
+
+  Expected output: case when a then b is 18 characters (counted with a tool).
+  That's well below 25, so the branch stays on the case line, and end goes on
+  its own line.
+
+  Why all four mutants should fail it: each one makes the code think the branch
+  is longer than it is. Today's code puts its end at column 19. The mutants push
+  that past 25, so they move the branch onto a new line (case↵    when a then 
+  b↵end). This is worked out by reading the code, not by running it:
+
+  ┌────────┬───────────────────────────┬───────────────────────┬───────────┐
+  │ Mutant │          Change           │ Branch end the mutant │ Wraps? (> │
+  │        │                           │       calculates      │    25)    │
+  ├────────┼───────────────────────────┼───────────────────────┼───────────┤
+  │ 21     │ 'XXXX'.join on WHEN part  │ 4+1+19+7 = 31         │ yes       │
+  ├────────┼───────────────────────────┼───────────────────────┼───────────┤
+  │ 22     │ str(None) per WHEN token  │ 4+1+16+7 = 28         │ yes       │
+  │        │ (4 tokens × 4)            │                       │           │
+  ├────────┼───────────────────────────┼───────────────────────┼───────────┤
+  │ 26     │ 'XXXX'.join on THEN part  │ 4+1+7+19 = 31         │ yes       │
+  ├────────┼───────────────────────────┼───────────────────────┼───────────┤
+  │ 27     │ str(None) per THEN token  │ 4+1+7+16 = 28         │ yes       │
+  └────────┴───────────────────────────┴───────────────────────┴───────────┘
+
+  Docstring wording: I quoted the wrap_after line from the docs but left out its
+  last words, "comma-separated lists", because they don't apply to CASE.
+  Whether CASE follows that rule at all is the reading we agreed on, so the
+  docstring calls the oracle hand-derived. Tell me if you'd rather quote the
+  whole sentence.
+
+  If you say okay, I'll run pytest and then mut.sh run separately for each of
+  mutmut_21, mutmut_22, mutmut_26 and mutmut_27.
+
+✻ Sautéed for 15s · done 13:02
+
+❯ Quote the whole sentence. Cutting "comma-seperated lists" makes it look like  
+  the docs cover CASE and they dont. Something like: Oracle: hand-derived by    
+  analogy. docs/source/api.rst documents wrap_after only for the lists ("The    
+  column limit (in characters) for wrapping comma-seperated lists.") We apply   
+  the same "warp only when exceeded" readin to CASE, as agreed. Then go ahead   
+  and run pytest and mut.sh for all four                                        
+
+⏺ Update(tests/mutation/test_s1_case.py)
+  ⎿  Added 5 lines, removed 4 lines
+      33 
+      34 
+      35  def test_case_short_branch_stays_on_case_line_within_wrap_after
+          ():
+      36 -    """Oracle: docs/source/api.rst, wrap_after: "The column lim
+         -it (in characters)                                             
+      37 -    for wrapping"; hand-derived for CASE (agreed reading: wrap 
+         -a branch only when                                             
+      38 -    the line exceeds the limit; END always on its own line as i
+         -n upstream tests                                               
+      39 -    test_case/test_case2). "case when a then b" is 18 character
+         -s, well below 25,                                              
+      36 +    """Oracle: hand-derived by analogy. docs/source/api.rst doc
+         +uments wrap_after                                              
+      37 +    only for lists ("The column limit (in characters) for wrapp
+         +ing                                                            
+      38 +    comma-separated lists."). We apply the same "wrap only when
+         + exceeded" reading                                             
+      39 +    to CASE, as agreed; END stays on its own line as in upstrea
+         +m tests                                                        
+      40 +    test_case/test_case2. "case when a then b" is 18 characters
+         +, well below 25,                                               
+      41      so the branch is not wrapped.
+      42      """
+      43      sql = 'case when a then b end'
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ Four mutants (21, 22, 26, 27) survived, even though pytest passed and mut.sh
+  reported them killed when run individually. I'm writing the test for mutant 31
+  next, without running it yet. · summary
+
+⏺ Update(tests/mutation/test_s1_case.py)
+  ⎿  Added 17 lines
+      45          'case when a then b',
+      46          'end',
+      47      ])
+      48 +                                                               
+      49 +                                                               
+      50 +def test_case_branch_wraps_when_case_line_exceeds_wrap_after():
+      51 +    """Oracle: hand-derived by analogy. docs/source/api.rst doc
+         +uments wrap_after                                              
+      52 +    only for lists ("The column limit (in characters) for wrapp
+         +ing                                                            
+      53 +    comma-separated lists."). We apply the same "wrap only when
+         + exceeded" reading                                             
+      54 +    to CASE, as agreed; layout (WHEN 4 columns right of CASE, E
+         +ND in the column                                               
+      55 +    of CASE) as in upstream tests test_case/test_case2. "case w
+         +hen a then b" is                                               
+      56 +    18 characters, more than 17, so the branch wraps; on its ow
+         +n line                                                         
+      57 +    "    when a then b" is 17 characters and fits.             
+      58 +    """                                                        
+      59 +    sql = 'case when a then b end'                             
+      60 +    assert sqlparse.format(sql, reindent=True, wrap_after=17) =
+         += '\n'.join([                                                  
+      61 +        'case',                                                
+      62 +        '    when a then b',                                   
+      63 +        'end',                                                 
+      64 +    ])                                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Here is the test for mutant 31. It's in the file, but I haven't run it.
+
+  def test_case_branch_wraps_when_case_line_exceeds_wrap_after():
+      """Oracle: hand-derived by analogy. docs/source/api.rst documents 
+  wrap_after
+      only for lists ("The column limit (in characters) for wrapping
+      comma-separated lists."). We apply the same "wrap only when exceeded" 
+  reading
+      to CASE, as agreed; layout (WHEN 4 columns right of CASE, END in the 
+  column
+      of CASE) as in upstream tests test_case/test_case2. "case when a then b" 
+  is
+      18 characters, more than 17, so the branch wraps; on its own line
+      "    when a then b" is 17 characters and fits.
+      """
+      sql = 'case when a then b end'
+      assert sqlparse.format(sql, reindent=True, wrap_after=17) == '\n'.join([
+          'case',
+          '    when a then b',
+          'end',
+      ])
+
+  Expected output: both line lengths were counted with a tool. The case line
+  would be 18 characters, which is over 17, so the branch has to go on a new
+  line. There it is 17 characters with 4 leading spaces, which fits.
+
+  Why the mutant should fail it (worked out from the code, not run): mutant 31
+  turns + 1 into - 1, so it calculates 4 - 1 + 7 + 7 = 17. Since 17 > 17 is
+  false, it doesn't wrap and prints case when a then b↵end.
+
+  Why 17 and not 18: today's code (end at 19) and our reading (line of 18) agree
+  at this value, so the test doesn't depend on the off-by-one. The disputed
+  value, 18, goes in the later xfail test.
+
+  If you say okay, I'll run pytest and then ./scripts/mut.sh run 
+  "sqlparse.filters.reindent.xǁReindentFilterǁ_process_case__mutmut_31".
+
+✻ Crunched for 21s · done 13:05
+
+❯ Go ahead with 31 and quick check:                                             
+  did all four of 21, 22, 26 and 27 come back killed? Paste the four mut.sh     
+  lines                                                                         
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Mutant 31 is now dead, and the four result lines from my earlier runs (mutants
+  21, 22, 26, 27) all came back killed. I'm checking which of this slice's
+  mutants mutmut still lists as alive next. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Mutant 31 is dead: pytest gave 4 passed, and mut.sh run reported 🎉 for
+  mutmut_31.
+
+  Yes, 21, 22, 26 and 27 all came back killed. These are the result lines from
+  the four separate mut.sh run calls:
+
+  🎉 sqlparse.filters.reindent.xǁReindentFilterǁ_process_case__mutmut_21
+  🎉 sqlparse.filters.reindent.xǁReindentFilterǁ_process_case__mutmut_22
+  🎉 sqlparse.filters.reindent.xǁReindentFilterǁ_process_case__mutmut_26
+  🎉 sqlparse.filters.reindent.xǁReindentFilterǁ_process_case__mutmut_27
+
+  Those kills aren't saved anymore, though. I ran ./scripts/mut.sh results as a
+  cross-check. It lists every _process_case mutant as "not checked", including
+  11, 21, 22, 26, 27 and 49. The one exception is 31, which I ran last. The same
+  happens for AlignedIndentFilter._process_case.
+
+  Here's why. Each time the test file changes, mutmut throws away its stored
+  results for the mutants those tests touch, but then re-runs only the one
+  mutant I named. So the 🎉 lines above were true when each run finished, but
+  mutmut no longer remembers them. check_slice.py reads mutmut's stored results,
+  so AC-3 would currently fail even for mutants that are dead.
+
+  That means a single run over the whole glob is needed after the last test, for
+  example:
+
+  ./scripts/mut.sh run 
+  "sqlparse.filters.reindent.xǁReindentFilterǁ_process_case*"
+
+  I'd do that once 32/35 and the xfail test are written, and then run
+  check_slice.py. I won't run it now unless you'd like an interim confirmation.
+
+  Next is the 32/35 test (wrap_after=19). I'll write it and show it to you
+  before running anything.
+
+✻ Sautéed for 17s · done 13:07
+
+❯ No extra run needed. Check_slice.py itself runs mut.sh on the whole s1-case   
+  glob before it reads the results, so one run at the end covers it. Go ahead   
+  with 32/35 and then the xfail test. Then run check_slice.py s1-case once      
+
+⏺ Before relying on that, I'll check that check_slice.py really runs mutmut
+  itself:
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ sed -n '/^def ac3/,/^def _match/p' scripts/check_slice.py; grep -n "SLICES\|s1-case" scripts/check_slice.py | head
+  ⎿  Not run · permission denied · rule from shared project settings
+     │ Reason: Permission to use Bash with command sed -n '/^def ac3/,/^def _match/p' scripts/check_slice.py; grep -n "SLICES\|s1-case" scripts/check_slice.py has been denied.
+
+⏺ That read was denied, so I'm going on your word that check_slice.py re-runs
+  the glob. Here are the 32/35 test and the xfail test; I'm writing both and
+  running neither:
+
+⏺ Update(tests/mutation/test_s1_case.py)
+  ⎿  Added 33 lines
+      62          '    when a then b',
+      63          'end',
+      64      ])
+      65 +                                                               
+      66 +                                                               
+      67 +def test_case_branch_does_not_wrap_one_below_wrap_after():     
+      68 +    """Oracle: hand-derived by analogy. docs/source/api.rst doc
+         +uments wrap_after                                              
+      69 +    only for lists ("The column limit (in characters) for wrapp
+         +ing                                                            
+      70 +    comma-separated lists."). We apply the same "wrap only when
+         + exceeded" reading                                             
+      71 +    to CASE, as agreed; END stays on its own line as in upstrea
+         +m tests                                                        
+      72 +    test_case/test_case2. "case when a then b" is 18 characters
+         +, which does not                                               
+      73 +    exceed 19, so the branch is not wrapped.                   
+      74 +    """                                                        
+      75 +    sql = 'case when a then b end'                             
+      76 +    assert sqlparse.format(sql, reindent=True, wrap_after=19) =
+         += '\n'.join([                                                  
+      77 +        'case when a then b',                                  
+      78 +        'end',                                                 
+      79 +    ])                                                         
+      80 +                                                               
+      81 +                                                               
+      82 +@pytest.mark.xfail(strict=True, reason=(                       
+      83 +    "suspected bug: _process_case counts the whitespace before 
+         +END in end_pos, "                                              
+      84 +    "so a branch whose line is exactly wrap_after characters lo
+         +ng is wrapped"))                                               
+      85 +def test_case_branch_does_not_wrap_at_exactly_wrap_after():    
+      86 +    """Oracle: hand-derived by analogy. docs/source/api.rst doc
+         +uments wrap_after                                              
+      87 +    only for lists ("The column limit (in characters) for wrapp
+         +ing                                                            
+      88 +    comma-separated lists."). We apply the same "wrap only when
+         + exceeded" reading                                             
+      89 +    to CASE, as agreed; END stays on its own line as in upstrea
+         +m tests                                                        
+      90 +    test_case/test_case2. "case when a then b" is exactly 18 ch
+         +aracters, which                                                
+      91 +    does not exceed 18, so the branch is not wrapped.          
+      92 +    """                                                        
+      93 +    sql = 'case when a then b end'                             
+      94 +    assert sqlparse.format(sql, reindent=True, wrap_after=18) =
+         += '\n'.join([                                                  
+      95 +        'case when a then b',                                  
+      96 +        'end',                                                 
+      97 +    ])                                                         
+⏺ Update(tests/mutation/test_s1_case.py)
+  ⎿  Added 2 lines
+      1  """Mutation tests for slice s1-case: ReindentFilter._process_cas
+         e."""
+      2 +import pytest                                                   
+      3 +                                                                
+      4  import sqlparse
+      5 
+      6 
+
+⏺ Both tests are in tests/mutation/test_s1_case.py, with import pytest added at
+  the top for the xfail marker. Nothing is run yet. You asked for the same
+  routine each time (show the test, wait for your okay), so I'm stopping here. I
+  didn't read check_slice.py because you denied that, so I'm relying on your
+  note that it re-runs the whole s1-case glob.
+
+  Test for mutants 32 and 35 (wrap_after=19):
+
+  def test_case_branch_does_not_wrap_one_below_wrap_after():
+      """Oracle: hand-derived by analogy. docs/source/api.rst documents 
+  wrap_after
+      only for lists ("The column limit (in characters) for wrapping
+      comma-separated lists."). We apply the same "wrap only when exceeded" 
+  reading
+      to CASE, as agreed; END stays on its own line as in upstream tests
+      test_case/test_case2. "case when a then b" is 18 characters, which does 
+  not
+      exceed 19, so the branch is not wrapped.
+      """
+      sql = 'case when a then b end'
+      assert sqlparse.format(sql, reindent=True, wrap_after=19) == '\n'.join([
+          'case when a then b',
+          'end',
+      ])
+
+  Today's code calculates 19 here and doesn't wrap, since 19 > 19 is false.
+  Mutant 32 calculates 20 and wraps. Mutant 35 calculates 19 but checks 19 ≥ 19,
+  which is true, so it wraps too. Both should fail on case↵    when a then 
+  b↵end.
+
+  The xfail test for the wrap_after=18 bug candidate:
+
+  @pytest.mark.xfail(strict=True, reason=(
+      "suspected bug: _process_case counts the whitespace before END in end_pos,
+  "
+      "so a branch whose line is exactly wrap_after characters long is 
+  wrapped"))
+  def test_case_branch_does_not_wrap_at_exactly_wrap_after():
+      """Oracle: hand-derived by analogy. docs/source/api.rst documents 
+  wrap_after
+      only for lists ("The column limit (in characters) for wrapping
+      comma-separated lists."). We apply the same "wrap only when exceeded" 
+  reading
+      to CASE, as agreed; END stays on its own line as in upstream tests
+      test_case/test_case2. "case when a then b" is exactly 18 characters, which
+      does not exceed 18, so the branch is not wrapped.
+      """
+      sql = 'case when a then b end'
+      assert sqlparse.format(sql, reindent=True, wrap_after=18) == '\n'.join([
+          'case when a then b',
+          'end',
+      ])
+
+  The test asserts what we believe is correct: an 18-character line with limit
+  18 is not over the limit, so no wrap. Today's code calculates 19 > 18 and
+  wraps, so the test should fail and pytest should show it as xfailed. Because
+  of strict=True, if the code ever behaves as we expect, the test turns into an
+  error, so we'll notice the fix.
+
+  This test kills no mutant on its own, so under rule R1 it has to be logged as
+  a bug-documentation test, not a mutant-killer. The BUGS.md entry (SPEC E3) is
+  yours to write, since I can't edit that file.
+
+  If you say okay, I'll run:
+  1. uv run --frozen --group dev pytest tests/mutation/ -q. I expect 5 passed
+     and 1 xfailed.
+  2. ./scripts/mut.sh run on mutmut_32 and then on mutmut_35, separately.
+  3. python3 scripts/check_slice.py s1-case once.
+
+✻ Brewed for 27s · done 13:09
+
+❯ Both tests look correct. Go ahead with steps 1 to 3. The sed read was denied  
+  by the rule. Use the Read tool if you look at scripts. SPEC.md now says an    
+  xfail*strict) bug test is kept and logged as "kept (bug)"                     
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+⏺ check_slice.py passed. One more check that isn't part of it, ruff for AC-8,
+  since the file changed after the last lint:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Slice s1-case is done: check_slice.py s1-case printed SLICE PASSED and all 9
+  survivors are now killed.
+
+  Steps 1 to 3:
+  1. pytest: 5 passed, 1 xfailed, as expected.
+  2. mut.sh run: 🎉 for mutmut_32 and 🎉 for mutmut_35, run separately.
+  3. check_slice.py s1-case:
+  AC-1 ok: sqlparse/ and existing tests identical to 7d5bbe3
+  AC-2 [3.13] ok: 542 passed, 3 xfailed, 1 xpassed in 0.80s
+  AC-2 [3.10] ok: 542 passed, 3 xfailed, 1 xpassed in 0.96s
+  AC-3 score: 59/59 = 100.0% (without 0 equivalent: 59/59 = 100.0%)
+  AC-3 ok: 0 survivors neither killed nor labelled
+  AC-4 ok: 0 of 6 tests without 'Oracle:' docstring
+  SLICE PASSED
+
+  I also ran ruff check tests/mutation/ again because the file changed after the
+  first lint; it passes (AC-8).
+
+  What's in tests/mutation/test_s1_case.py: 6 tests. Five each kill mutants that
+  survived before; the sixth is the bug test, which kills none.
+
+  ┌─────────────────────────────────────────────────────┬───────┬────────────┐
+  │                        Test                         │ Kills │ wrap_after │
+  ├─────────────────────────────────────────────────────┼───────┼────────────┤
+  │ test_case_end_aligned_with_case_when_case_not_at_li │ 11    │ none       │
+  │ ne_start                                            │       │            │
+  ├─────────────────────────────────────────────────────┼───────┼────────────┤
+  │ test_case_and_inside_when_is_indented_past_when_key │ 49    │ none       │
+  │ word                                                │       │            │
+  ├─────────────────────────────────────────────────────┼───────┼────────────┤
+  │                                                     │ 21,   │            │
+  │ test_case_short_branch_stays_on_case_line_within_wr │ 22,   │ 25         │
+  │ ap_after                                            │ 26,   │            │
+  │                                                     │ 27    │            │
+  ├─────────────────────────────────────────────────────┼───────┼────────────┤
+  │ test_case_branch_wraps_when_case_line_exceeds_wrap_ │ 31    │ 17         │
+  │ after                                               │       │            │
+  ├─────────────────────────────────────────────────────┼───────┼────────────┤
+  │ test_case_branch_does_not_wrap_one_below_wrap_after │ 32,   │ 19         │
+  │                                                     │ 35    │            │
+  ├─────────────────────────────────────────────────────┼───────┼────────────┤
+  │ test_case_branch_does_not_wrap_at_exactly_wrap_afte │ none  │ 18         │
+  │ r (xfail, strict)                                   │       │            │
+  └─────────────────────────────────────────────────────┴───────┴────────────┘
+
+  Things only you can do (I can't edit these files):
+  - labels/agent_tests.csv (AC-7): log all six as kept, the xfail one as kept 
+    (bug) per the updated SPEC. Mark any test you changed before keeping it as
+    "kept after edit". The mutant-11 test had its when line corrected after your
+    review, though that happened before it was ever run.
+  - BUGS.md: with wrap_after=18, today's code wraps case when a then b even
+    though the line is exactly 18 characters. The cause is that _process_case
+    counts the space before end. That space is in str_value, so the calculated
+    end is 19 instead of 18. Lists use a different convention: they measure too
+    little and can run past the limit.
+  - Commit: nothing is committed yet. I'll stage and commit
+    tests/mutation/test_s1_case.py on slice/s1-case if you want; you'll be asked
+    to approve the git add and git commit.
+
+✻ Cogitated for 23s · done 13:13
