@@ -28,7 +28,7 @@ The mutant dying is not enough: a test that pins today's output can pin a bug. O
 If today's output contradicts the oracle, we do not pin it: the test asserts the correct output under `xfail(strict=True)`, the case goes to `BUGS.md`, and the mutant stays open.
 
 ## Rules for rejecting an agent-written test (fixed before the first run; M0 feedback 2)
-- **R1** it kills no mutant that was alive before (checked with `mut.sh run`)
+- **R1** it kills no mutant that was alive before (checked with `mut.sh run`); exception: an xfail(strict) test for a suspected bug (E3) is kept and logged as `kept (bug)`
 - **R2** its expected value was copied from current output with no oracle, or the oracle is wrong
 - **R3** it calls private methods (`_process_*`) where the public `sqlparse.format()`/`split()` path reaches the same code
 - **R4** it is flaky, takes > 1 s, or depends on Python version or dict order
